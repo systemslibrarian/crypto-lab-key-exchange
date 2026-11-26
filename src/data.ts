@@ -70,12 +70,12 @@ export const GENERATIONS: Generation[] = [
 		year: 2024,
 		name: 'ML-KEM (FIPS 203, derived from Kyber)',
 		mechanic:
-			'Not Diffie–Hellman at all. A Key Encapsulation Mechanism: Bob generates a fresh secret and encrypts it TO Alice’s public key; Alice decapsulates with her secret key. Different shape, same end state — both parties hold the same key.',
+			'Bob runs randomized encapsulation with Alice’s public encapsulation key. It returns a shared secret and a ciphertext. Bob sends the ciphertext. Alice uses her private decapsulation key to derive the same secret.',
 		hardProblem:
 			'Module Learning-With-Errors (Module-LWE) over polynomial rings. Conjectured hard for both classical and quantum adversaries.',
-		keySize: '~800–1568-byte public keys and ciphertexts depending on parameter set (ML-KEM-512/768/1024).',
+		keySize: 'For ML-KEM-512, -768 and -1024 respectively: encapsulation keys are 800, 1184 and 1568 bytes. Ciphertexts are 768, 1088 and 1568 bytes. Each shared secret is 32 bytes.',
 		drove:
-			'Harvest-now-decrypt-later. Traffic recorded today against X25519 becomes plaintext the moment a useful quantum computer exists. NIST PQC standardisation selected Kyber — now ML-KEM — as its primary KEM in July 2022 and published it as FIPS 203 in August 2024.',
+			'Harvest-now-decrypt-later. A future computer able to solve the recorded X25519 exchange could put still-sensitive data at risk if the session relied on that exchange alone. NIST PQC standardisation selected Kyber — now ML-KEM — as its primary KEM in July 2022 and published it as FIPS 203 in August 2024.',
 		threat:
 			'No known quantum algorithm breaks Module-LWE in polynomial time. Confidence comes from sustained cryptanalysis rather than a reduction to a single proven-hard problem.',
 		pqSafe: true,
@@ -85,10 +85,10 @@ export const GENERATIONS: Generation[] = [
 		year: 2024,
 		name: 'Hybrid X25519+ML-KEM',
 		mechanic:
-			'Run both X25519 and ML-KEM in parallel, then derive the session key from the two secrets concatenated — H(mlkemSecret || x25519Secret) in the deployed TLS group X25519MLKEM768, which puts the ML-KEM half first. Both halves must break to break the channel.',
+			'X25519MLKEM768 concatenates the 32-byte ML-KEM secret followed by the 32-byte X25519 secret. TLS 1.3 takes these 64 bytes as input to its key schedule. The application traffic keys are derived later.',
 		hardProblem:
 			'Either ECDLP on Curve25519 *or* Module-LWE must hold. The combined session key is at least as strong as the stronger of the two.',
-		keySize: 'Sum of both: ~32 + ~1100 bytes for X25519MLKEM768, depending on the parameter set.',
+		keySize: 'X25519MLKEM768 client share: 1184 + 32 = 1216 bytes. Server share: 1088 + 32 = 1120 bytes. These lengths exclude TLS framing.',
 		drove:
 			'Belt-and-braces migration. ML-KEM is young; X25519 has decades of cryptanalysis. Hybrid hedges against an unknown weakness in either while you transition.',
 		threat:
@@ -104,16 +104,13 @@ export interface SizeEntry {
 	note: string;
 }
 
-// Public-key byte sizes per generation, at the parameter sets each is
-// actually deployed at. DH is at 2048-bit (~256 bytes). ECDH/X25519 is
-// 32 bytes (Curve25519). ML-KEM-768 is 1184 bytes (FIPS 203). Hybrid
-// X25519MLKEM768 sums the two halves.
+// Count the encoded client contribution, excluding protocol framing.
 export const SIZES: SizeEntry[] = [
-	{ id: 'dh', label: 'DH (2048-bit)', bytes: 256, note: 'p ≈ 2^2048; one big number per side.' },
-	{ id: 'ecdh', label: 'ECDH (P-256)', bytes: 32, note: 'Compressed point on a 256-bit curve.' },
-	{ id: 'x25519', label: 'X25519', bytes: 32, note: 'Hard-coded Curve25519, 32-byte u-coordinate.' },
-	{ id: 'mlkem', label: 'ML-KEM-768', bytes: 1184, note: 'FIPS 203 default; ciphertext is 1088 bytes.' },
-	{ id: 'hybrid', label: 'X25519MLKEM768', bytes: 1216, note: '32 + 1184. Production hybrid in TLS 1.3 today.' },
+	{ id: 'dh', label: 'DH (ffdhe2048)', bytes: 256, note: 'A TLS public value is padded to the 256-byte width of the modulus.' },
+	{ id: 'ecdh', label: 'ECDH (P-256)', bytes: 65, note: 'TLS 1.3 sends 04 followed by the 32-byte x and y coordinates. A compressed SEC 1 point is 33 bytes.' },
+	{ id: 'x25519', label: 'X25519', bytes: 32, note: 'The encoded u-coordinate occupies 32 bytes.' },
+	{ id: 'mlkem', label: 'ML-KEM-768', bytes: 1184, note: 'Standalone encapsulation key. The returning ciphertext is 1088 bytes.' },
+	{ id: 'hybrid', label: 'X25519MLKEM768', bytes: 1216, note: 'TLS client: 1184-byte encapsulation key + 32-byte X25519 share. Server: 1088-byte ciphertext + 32-byte X25519 share = 1120 bytes.' },
 ];
 
 export interface HistoryEvent {
@@ -310,7 +307,7 @@ export interface GlossaryEntry {
 export const GLOSSARY: GlossaryEntry[] = [
 	{
 		term: 'KEM',
-		def: 'Key Encapsulation Mechanism. Bob generates a fresh secret and encrypts it to Alice’s public key; Alice decapsulates. The asymmetric-encryption shape of "agree on a shared key."',
+		def: 'Key Encapsulation Mechanism. Encapsulation takes a public key and randomness and outputs both a shared secret and a ciphertext. Decapsulation uses the corresponding private key and the ciphertext to derive the shared secret.',
 	},
 	{
 		term: 'DH / ECDH',

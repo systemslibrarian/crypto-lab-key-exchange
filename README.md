@@ -28,6 +28,10 @@ The first three public-key generations rely on the hardness of the discrete-log 
 8. **Shor and Module-LWE.** Inspect classical order finding and its spectrum, then toggle Module-LWE noise and run the actual modular solver to see why the error term matters.
 9. **Production and synthesis.** Connect the mechanisms to current deployments, then close with the three distinctions the lesson is designed to preserve.
 
+### Reading the size chart
+
+P-256 uses 32-byte coordinates. The uncompressed TLS 1.3 public point occupies 65 bytes (one format byte and both coordinates). A compressed SEC 1 point occupies 33. X25519 sends a single 32-byte value. The X25519MLKEM768 client and server send 1216 and 1120 bytes respectively, before framing. The group's 64-byte shared secret is a separate input to the TLS key schedule. [RFC 9846 §4.3.8.2](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.3.8.2) · [RFC 10024 §4](https://www.rfc-editor.org/rfc/rfc10024.html#section-4).
+
 ## When to Use It
 
 - **Teaching the migration story** — show why "post-quantum" is not just a bigger key, it's a different mechanic.

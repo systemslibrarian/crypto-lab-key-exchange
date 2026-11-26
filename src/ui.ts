@@ -1104,7 +1104,7 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 			</div>
 			<div class="panel-card">
 				<h3>ML-KEM (FIPS 203)</h3>
-				<p class="panel-copy">Asymmetric encapsulation. Bob generates a fresh secret, encrypts it to Alice’s public key, and ships the ciphertext. Alice decapsulates to recover the same secret.</p>
+				<p class="panel-copy">Asymmetric encapsulation. With Alice’s encapsulation key, Bob runs ML-KEM to produce a shared secret and a ciphertext together. He sends the ciphertext and keeps the secret. Alice decapsulates to derive the same secret.</p>
 			</div>
 		</div>
 		<div class="kx-actions">
@@ -1184,7 +1184,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 			<div>
 				<p class="section-kicker">Section · 6</p>
 				<h2 id="hybrid-heading">Hybrid combine</h2>
-				<p class="panel-copy">Take the DH shared secret and the ML-KEM secret, hash them together, and use the result as the session key. The channel survives unless <em>both</em> halves break.</p>
+				<p class="panel-copy">Combine the real ML-KEM secret with the four-byte toy DH value using the lab’s labelled HKDF. Compare its 32-byte output with the production TLS construction described below.</p>
 			</div>
 		</div>
 		${threatBadges(['passive', 'quantum', 'migration'], ['active'])}
@@ -1282,10 +1282,10 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 					<p class="mono-inline">kem = ${shortHex(kem)}</p>
 				</div>
 				<div class="kx-side">
-					<p class="hero-metric-label">Session key = HKDF-SHA256(dh<sub>4B</sub> ‖ kem, info = label)</p>
+					<p class="hero-metric-label">Lab key = HKDF-SHA256(kem ‖ dh<sub>4B</sub>, info = label)</p>
 					<p class="mono-inline">${session} ${copyChip(session, 'session key')}</p>
 				</div>
-				<p class="kx-footnote">The DH value is fixed-width encoded (4-byte big-endian) and mixed with the real ML-KEM-768 secret through HKDF-Extract-then-Expand with a fixed domain-separation label — the same <em>shape</em> as the production X25519MLKEM768 combiner. Hybrid is the bridge in production today, in several pairings: the TLS 1.3 group X25519MLKEM768 at Cloudflare, Chrome, and AWS KMS; P-256 with Kyber-1024 in Apple iMessage PQ3; X25519 with Kyber-1024 in Signal’s PQXDH. Secure if either half holds.</p>
+				<p class="kx-footnote">The lab puts the 32-byte ML-KEM secret first, followed by the toy DH value in four big-endian bytes. The production group uses a 32-byte X25519 secret for the second part and passes all 64 bytes to the TLS 1.3 key schedule.</p>
 			`;
 		} catch (err) {
 			output.innerHTML = `<p class="scenario-status--invalid">Combine failed: ${(err as Error).message}</p>`;
@@ -1482,10 +1482,10 @@ function renderSizes(): HTMLElement {
 			<div>
 				<p class="section-kicker">Section · 7</p>
 				<h2 id="sizes-heading">Sizes across generations</h2>
-				<p class="panel-copy">Public-key sizes at the parameter sets each generation is actually deployed at. The post-quantum move multiplies the public key by about 37× over X25519 — which is exactly why production deployments hedge with hybrid rather than just dropping ML-KEM in alone.</p>
+				<p class="panel-copy">Each bar counts one encoded public value or encapsulation key sent by the client, before framing. Compare the 32-byte X25519 share with the 1184-byte ML-KEM-768 encapsulation key (37×). A hybrid carries both so the handshake can retain protection if one component weakens. See <a href="https://www.rfc-editor.org/rfc/rfc9846.html#section-4.3.8.2">TLS point encodings</a> and <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-4">hybrid key shares</a>.</p>
 			</div>
 		</div>
-		<ul class="size-list" aria-label="Public-key byte sizes per generation">${rows}</ul>
+		<ul class="size-list" aria-label="Encoded client contribution in bytes">${rows}</ul>
 	`;
 	return section;
 }
