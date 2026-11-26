@@ -28,6 +28,8 @@ import {
 } from '../src/engine.ts';
 
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 
 test('modPow: known values', () => {
 	assert.equal(modPow(5, 0, 23), 1);
@@ -208,7 +210,18 @@ test('ML-KEM-768: decapsulating with the WRONG key rejects (implicit rejection)'
 	assert.notDeepEqual(Array.from(recovered), Array.from(sharedSecret));
 });
 
-// ---- Hybrid combine (HKDF over fixed-width DH ‖ real KEM secret) ----------
+// ---- Hybrid combine (HKDF over real KEM secret ‖ fixed-width DH) ----------
+
+test('hybridCombine: RFC 10024 order is ML-KEM secret before the classical secret', async () => {
+	const kem = Uint8Array.from({ length: 32 }, (_, index) => index);
+	const dh = Uint8Array.of(0, 0, 0, 2);
+	const ikm = new Uint8Array(kem.length + dh.length);
+	ikm.set(kem, 0);
+	ikm.set(dh, kem.length);
+	const label = new TextEncoder().encode('crypto-lab-key-exchange X25519MLKEM768 v1');
+	const expected = Buffer.from(hkdf(sha256, ikm, new Uint8Array(0), label, 32)).toString('hex');
+	assert.equal(await hybridCombine(2, Buffer.from(kem).toString('hex')), expected);
+});
 
 test('hybridCombine: deterministic for fixed inputs, 64-hex-char output', async () => {
 	const a = await hybridCombine(2, 'aa'.repeat(32));

@@ -9,8 +9,8 @@
 //      Bob encapsulates a fresh secret to Alice's real public key, Alice
 //      decapsulates the ACTUAL ciphertext and recovers the same secret.
 //      Full Module-LWE, NTT, compression — not a flow model.
-//   4. The hybrid combine: HKDF-Extract over the fixed-width X25519 secret
-//      concatenated with the ML-KEM secret, with a domain-separation label,
+//   4. The hybrid combine: HKDF-Extract over the ML-KEM secret concatenated
+//      with the fixed-width classical secret, with a domain-separation label,
 //      matching the shape of the production X25519MLKEM768 combiner.
 //
 // The DH and ECDH pieces are intentionally toy-sized so the math is visible
@@ -523,18 +523,16 @@ function encodeDhSecret(dhSecret: number): Uint8Array {
 
 // Combine the classical (DH) secret and the post-quantum (ML-KEM) secret into
 // one 32-byte session key. This uses HKDF-Extract-then-Expand with SHA-256
-// over  dhSecret(fixed-width) || kemSecret  and a fixed domain-separation
+// over  kemSecret || dhSecret(fixed-width)  and a fixed domain-separation
 // label as the HKDF `info`. This mirrors the SHAPE of the production
-// X25519MLKEM768 combiner (HKDF over the concatenated component secrets with
-// a fixed label), rather than the earlier plain SHA-256(String(dh)||kem)
+// X25519MLKEM768 combiner, including RFC 10024 §4.3's ML-KEM-first order,
+// rather than the earlier plain SHA-256(String(dh)||kem)
 // which lacked both fixed-width encoding and domain separation.
 //
-// Production note: real X25519MLKEM768 (X-Wing / draft-connolly-cfrg-xwing)
-// also folds in the ML-KEM ciphertext and X25519 public key, and TLS 1.3
-// derives the key through the full handshake transcript. Those bind the
-// specific messages; here we keep to the two component secrets so the
-// teaching input stays the DH value plus the KEM secret. The combiner below
-// is a real HKDF, not a placeholder.
+// Production note: RFC 10024 supplies this concatenation as the TLS 1.3 shared
+// secret, after which TLS derives traffic keys through its transcript-bound key
+// schedule. This demo instead applies a standalone labelled HKDF so students
+// can inspect the two-secret combination directly.
 export async function hybridCombine(
 	dhSecret: string | number,
 	kemSecretHex: string,
@@ -542,8 +540,8 @@ export async function hybridCombine(
 	const dhBytes = encodeDhSecret(typeof dhSecret === 'number' ? dhSecret : Number(dhSecret));
 	const kemBytes = hexToBytes(kemSecretHex);
 	const ikm = new Uint8Array(dhBytes.length + kemBytes.length);
-	ikm.set(dhBytes, 0);
-	ikm.set(kemBytes, dhBytes.length);
+	ikm.set(kemBytes, 0);
+	ikm.set(dhBytes, kemBytes.length);
 	const info = new TextEncoder().encode(HYBRID_LABEL);
 	// Empty salt is standard for HKDF when no salt is available.
 	const okm = hkdf(sha256, ikm, new Uint8Array(0), info, 32);
@@ -591,8 +589,8 @@ export async function hybridHandshake(): Promise<HybridHandshakeResult> {
 
 	const combine = (x: Uint8Array, k: Uint8Array): string => {
 		const ikm = new Uint8Array(x.length + k.length);
-		ikm.set(x, 0);
-		ikm.set(k, x.length);
+		ikm.set(k, 0);
+		ikm.set(x, k.length);
 		const info = new TextEncoder().encode(HYBRID_LABEL);
 		return bytesToHex(hkdf(sha256, ikm, new Uint8Array(0), info, 32));
 	};
