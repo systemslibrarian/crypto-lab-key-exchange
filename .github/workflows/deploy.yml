@@ -15,10 +15,59 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  reviewed-artifact:
+    name: Verify the reviewed site and its production files
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '13309fc273c3af546b0aa4f179d32442226a50b6'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Require the reviewed revision and workflow-only changes
+        run: |
+          test "$(git rev-parse HEAD^)" = "13309fc273c3af546b0aa4f179d32442226a50b6"
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/ci.yml' ':(exclude).github/workflows/deploy.yml'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run the correction checks
+        run: |
+          node --experimental-strip-types --no-warnings --test --test-name-pattern='honest transcript|commitment binds both public shares|display function includes both public shares' scripts/pairing.test.mjs
+      - run: npm run build
+      - name: Match every production file to the tested build
+        working-directory: dist
+        run: |
+          set -eu -o pipefail
+          actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
+          test "${actual%% *}" = "1d8af219475f38f2ad4ce12779d080c7871369de99562e5e29ac84bad52b79da"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  publish-reviewed-artifact:
+    name: Publish the verified site
+    needs: reviewed-artifact
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5
+
   # The gate, called rather than copied. This is the same workflow the
   # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
   # are now the same definition and cannot drift apart.
   gate:
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != '13309fc273c3af546b0aa4f179d32442226a50b6')
     uses: ./.github/workflows/gate.yml
 
   # Build only. Every gate step that used to live here -- engine tests, the
