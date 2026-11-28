@@ -1184,7 +1184,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 			<div>
 				<p class="section-kicker">Section · 6</p>
 				<h2 id="hybrid-heading">Hybrid combine</h2>
-				<p class="panel-copy">Take the DH shared secret and the ML-KEM secret, hash them together, and use the result as the session key. The channel survives unless <em>both</em> halves break.</p>
+				<p class="panel-copy">Combine the ML-KEM secret with the four-byte toy DH value using labelled HKDF-SHA256. The 32-byte result illustrates key derivation. The calculator does not authenticate peers or establish a TLS connection.</p>
 			</div>
 		</div>
 		${threatBadges(['passive', 'quantum', 'migration'], ['active'])}
@@ -1203,7 +1203,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 			<div class="hybrid-arrow" aria-hidden="true">→</div>
 			<div class="hybrid-half hybrid-half--out">
 				<p class="hybrid-half-label">HKDF</p>
-				<p class="hybrid-half-src">session key · secure if either half holds</p>
+				<p class="hybrid-half-src">32-byte educational combiner output</p>
 				<p class="mono-inline hybrid-half-val" id="hybrid-out-chip">—</p>
 			</div>
 		</div>
@@ -1212,37 +1212,15 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 		</div>
 		<div id="hybrid-output" class="kx-output" aria-live="polite"></div>
 		<details class="why-details hybrid-security">
-			<summary>Why is the combined key "secure if either half holds"?</summary>
-			<p>
-				The exact argument depends on the chosen KDF. In the deployed TLS 1.3
-				group X25519MLKEM768 the shared secret is
-				<code>mlkem_secret ‖ x25519_secret</code> — ML-KEM first — and TLS 1.3
-				then runs it through its own transcript-bound key schedule
-				(RFC 10024 § 4.3, August 2026; the ML-KEM half leads so that the
-				FIPS-approved secret comes first). Two standard
-				properties feed into the security claim:
-			</p>
-			<ol>
-				<li><strong>The KDF is a dual-PRF / random oracle.</strong> An adversary
-				who knows only one of the two inputs learns nothing about the output. So
-				even if a quantum adversary recovers the X25519 secret via Shor, the
-				ML-KEM secret still entropy-extracts to a uniform key. Symmetrically: if
-				ML-KEM is later broken, X25519 still does.</li>
-				<li><strong>Concatenation order is fixed and authenticated.</strong> The
-				ordering, salts, and the rest of the transcript are bound in via the
-				TLS handshake hash, so an attacker can't trick one side into using a
-				different ordering or omitting a half.</li>
-			</ol>
-			<p>
-				Formal statement: the combined KEM is IND-CCA2-secure under a standard
-				model of the KDF as long as <em>at least one</em> of (X25519 DDH,
-				Module-LWE) holds. This is exactly the "belt and braces" guarantee — and
-				the reason production deployments are willing to pay 2,272 extra bytes
-				per handshake: this lab’s own ML-KEM-768 sizes, a 1,184-byte
-				encapsulation key out and a 1,088-byte ciphertext back, against 32 bytes
-				each way for X25519 alone. That is about 1.2 KB in each direction.
-			</p>
-		</details>
+			<summary>How does this differ from the TLS hybrid group?</summary>
+      <p>Here the classical input is a four-byte toy DH value. In X25519MLKEM768,
+        <code>mlkem_secret ‖ x25519_secret</code> combines two 32-byte secrets in a fixed order.
+        TLS feeds the result into its key schedule and binds traffic keys to the handshake transcript.
+        See <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-4.3">RFC 10024 § 4.3</a>.</p>
+      <p>The two key-share payloads include 2,272 extra bytes from ML-KEM-768 compared with
+        X25519 alone. The client sends 1,184 + 32 = 1,216 bytes and the server sends
+        1,088 + 32 = 1,120 bytes. These counts exclude TLS framing and other handshake fields.</p>
+    </details>
 	`;
 
 	const btn = section.querySelector<HTMLButtonElement>('#hybrid-run')!;
@@ -1282,10 +1260,10 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 					<p class="mono-inline">kem = ${shortHex(kem)}</p>
 				</div>
 				<div class="kx-side">
-					<p class="hero-metric-label">Session key = HKDF-SHA256(dh<sub>4B</sub> ‖ kem, info = label)</p>
+					<p class="hero-metric-label">Combiner output = HKDF-SHA256(kem ‖ dh<sub>4B</sub>, info = label)</p>
 					<p class="mono-inline">${session} ${copyChip(session, 'session key')}</p>
 				</div>
-				<p class="kx-footnote">The DH value is fixed-width encoded (4-byte big-endian) and mixed with the real ML-KEM-768 secret through HKDF-Extract-then-Expand with a fixed domain-separation label — the same <em>shape</em> as the production X25519MLKEM768 combiner. Hybrid is the bridge in production today, in several pairings: the TLS 1.3 group X25519MLKEM768 at Cloudflare, Chrome, and AWS KMS; P-256 with Kyber-1024 in Apple iMessage PQ3; X25519 with Kyber-1024 in Signal’s PQXDH. Secure if either half holds.</p>
+				<p class="kx-footnote">The calculator puts the 32-byte ML-KEM secret first and encodes the toy DH value as four big-endian bytes. HKDF-SHA256 uses an empty salt and a fixed label to derive the 32-byte result.</p>
 			`;
 		} catch (err) {
 			output.innerHTML = `<p class="scenario-status--invalid">Combine failed: ${(err as Error).message}</p>`;
