@@ -44,7 +44,7 @@ The page is one long scrollable lesson with a sticky scroll-spy nav at the top. 
 
 ## What Can Go Wrong
 
-- **Unauthenticated Diffie–Hellman** is wide open to a man-in-the-middle; key agreement must be authenticated by signatures, certificates, or a PAKE. The MitM section lets you mount the relay for real and then watch signed key shares defeat it.
+- **Unauthenticated Diffie–Hellman** is wide open to a man-in-the-middle; key agreement must be authenticated by signatures, certificates, or a PAKE. In this exhibit Alice already trusts Bob’s verification key and verifies his signature over his public share. Bob does not authenticate Alice. The arithmetic playground displays the raw DH secret. Certificate-based TLS 1.3 authenticates the handshake transcript and derives traffic keys separately. See [RFC 9846, sections 4.4.3 and 7.1](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.4.3).
 - **A matching short code needs the whole pairing protocol.** In the numeric-comparison subpanel, Eve can force a match in a deliberately three-digit toy by selecting her nonce after seeing the other leg. A SHA-256 commitment to the public shares and nonce made before reveal rejects that late change. The fixed-nonce, non-cryptographic three-digit display is a teaching model, not Bluetooth or an estimate of its six-digit attack probability. [Bluetooth Core Specification v6.3 (5 May 2026), Security Manager §2.3.5.6.2](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host/security-manager-specification.html) specifies the real P-256, fresh nonce, f4/g, commitment, six-digit confirmation, and abort sequence.
 - **Weak or unvalidated group parameters** enable downgrade and precomputation attacks (e.g., Logjam against export-grade DH groups).
 - **Reusing ephemeral keys** turns ephemeral DH into static DH and forfeits forward secrecy.
@@ -91,7 +91,7 @@ If you have **15 minutes** — a brown-bag walk-through:
 3. Merkle-puzzle prequel — build the independent form, run Bob and Eve, then flip on the visibly broken textbook form to see one table solve every puzzle
 4. DH playground — change `a`, watch both ends agree, then read the "why do they match?" panel to see the exponents commute to `g^(ab)`
 5. "Break it" — recover Alice's exponent and read the scaling table
-6. MitM panel — see Alice and Bob end with mismatched secrets, then hit **Relay it** and watch Eve decrypt the actual message and re-encrypt it to Bob; hit **Same attack — signed key shares** to watch an Ed25519 check stop the identical attack
+6. MitM panel — see Alice and Bob end with mismatched secrets, then hit **Relay it** and watch Eve decrypt the actual message and re-encrypt it to Bob; hit **Require Bob’s signed share** to watch an Ed25519 check stop the identical attack
 7. KEM section — note the *shape* change vs DH
 8. Hybrid combine — run it once, expand "Why is this secure if either half holds?"
 9. Synthesis card

@@ -348,6 +348,7 @@ function renderDhResult(r: DhResult): string {
 			</div>
 		</div>
 		${renderDhWhyMatch(r)}
+		<p class="kx-footnote">This number is the raw Diffie–Hellman shared secret. TLS 1.3 derives traffic keys from its key schedule and the handshake transcript.</p>
 		<p class="kx-status">${status}</p>
 	`;
 }
@@ -522,8 +523,7 @@ function renderMitm(): HTMLElement {
 		<h3 class="mitm-relay-heading">Now make Eve <em>do</em> something with it</h3>
 		<p class="panel-copy">Two different numbers is the diagnosis, not the damage. Give Alice a message and watch Eve
 			decrypt it with the key she just tricked Alice into sharing, then re-encrypt it to Bob under <em>his</em> key —
-			so Bob's decryption succeeds and neither end sees anything wrong. Then run the identical attack on a wire where
-			the key shares arrive <strong>signed</strong>.</p>
+			so Bob's decryption succeeds and neither end sees anything wrong. Then run the identical attack with Alice configured to verify <strong>Bob’s signed share</strong>.</p>
 		${toyBanner(
 			'The AES-256-GCM below is real WebCrypto, but its key is HKDF-derived from a DH value in this toy group — with p = 23 that is under 5 bits, so the key is guessable on its own. Eve’s advantage here comes from the key substitution, not the key size; production DH uses 2048-bit primes and X25519 uses a 255-bit curve.',
 		)}
@@ -539,7 +539,7 @@ function renderMitm(): HTMLElement {
 		</div>
 		<div class="kx-actions">
 			<button id="mitm-relay" class="tab-button" type="button">Relay it — unauthenticated</button>
-			<button id="mitm-authrun" class="tab-button" type="button">Same attack — signed key shares</button>
+			<button id="mitm-authrun" class="tab-button" type="button">Require Bob’s signed share</button>
 		</div>
 		<div id="mitm-relay-output" class="attack-output" aria-live="polite"></div>
 		<div id="pairing-panel" class="pairing-panel">
@@ -625,7 +625,7 @@ function renderMitm(): HTMLElement {
 				<dt>Alice and Bob computed the same secret</dt>
 				<dd class="${aliceBob ? 'scenario-status--valid' : 'scenario-status--invalid'}">${aliceBob ? '✓ Same (degenerate case — try different e₁, e₂)' : '✗ Different secrets — they are talking to Eve, not each other'}</dd>
 			</dl>
-			<p class="kx-footnote"><strong>The fix is authentication, not better key exchange.</strong> TLS signs the DH/ECDH/X25519 public values with the server's certificate; Signal authenticates via the long-term identity key; IPsec uses pre-shared keys or PKI. Without one of those, every "secure channel" protocol — classical or post-quantum — is just a private channel to whoever is in the middle.</p>
+			<p class="kx-footnote"><strong>What the signature covers.</strong> Alice starts with Bob’s trusted Ed25519 verification key and checks a signature on his share. Bob does not authenticate Alice, and this signature does not bind the full exchange. In certificate-based TLS 1.3, CertificateVerify signs a context string and the handshake transcript hash.</p>
 		`;
 	}
 
@@ -728,7 +728,7 @@ function renderRelayResult(r: MitmRelayResult): string {
 			<dt>Key share Alice received</dt>
 			<dd class="${r.shareSubstituted ? 'scenario-status--invalid' : 'scenario-status--valid'}">${r.offeredToAlice}${r.shareSubstituted ? ` — Eve’s, not Bob’s (B = ${r.B})` : ' — genuine'}</dd>
 			<dt>Did Alice check its signature?</dt>
-			<dd class="${r.signatureChecked ? 'scenario-status--valid' : 'scenario-status--invalid'}">${r.signatureChecked ? '✓ signed key shares' : '✗ accepted on sight'}</dd>
+			<dd class="${r.signatureChecked ? 'scenario-status--valid' : 'scenario-status--invalid'}">${r.signatureChecked ? 'Alice requires signed key shares from Bob' : '✗ accepted on sight'}</dd>
 			<dt>Ed25519 verify against Bob’s identity key</dt>
 			<dd class="${r.signatureWouldVerify ? 'scenario-status--valid' : 'scenario-status--invalid'}">${r.signatureWouldVerify ? '✓ VALID' : '✗ INVALID'}${r.signatureChecked ? '' : ' — computed here, but Alice never ran it'}</dd>
 			<dt>Control: same check over Bob’s genuine share</dt>

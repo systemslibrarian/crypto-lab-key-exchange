@@ -93,8 +93,8 @@ export function discreteLogAttack(g: number, A: number, p: number): number | nul
 // failures are WebCrypto. The DH values themselves are toy-sized (p <= 9973, so
 // the shared value carries at most ~14 bits), which the UI states plainly — the
 // point of this exhibit is the relay, not key strength. The signature that stops
-// it is real Ed25519 over the key share, the same idea TLS uses when the server
-// signs its key share with its certificate key.
+// it is real Ed25519 over Bob’s share alone. Certificate-based TLS 1.3 instead
+// authenticates the handshake transcript through CertificateVerify.
 
 const RELAY_KDF_LABEL = 'crypto-lab-key-exchange mitm-relay leg key v1';
 const KEY_SHARE_CONTEXT = 'crypto-lab-key-exchange key-share:';
