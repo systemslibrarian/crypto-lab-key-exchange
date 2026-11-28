@@ -17,7 +17,7 @@ concurrency:
 jobs:
   reviewed-artifact:
     name: Verify the reviewed site and its production files
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '13309fc273c3af546b0aa4f179d32442226a50b6'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '7551f26a8419cbd4fe3926b36ddac785898531fd'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Require the reviewed revision and workflow-only changes
         run: |
-          test "$(git rev-parse HEAD^)" = "13309fc273c3af546b0aa4f179d32442226a50b6"
+          test "$(git rev-parse HEAD^)" = "99618d076b761d3d78b9b98141303eb73b82924a"
           git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/ci.yml' ':(exclude).github/workflows/deploy.yml'
       - uses: actions/setup-node@v7
         with:
@@ -37,14 +37,14 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run the correction checks
         run: |
-          node --experimental-strip-types --no-warnings --test --test-name-pattern='honest transcript|commitment binds both public shares|display function includes both public shares' scripts/pairing.test.mjs
+          node --experimental-strip-types --no-warnings --test --test-name-pattern='^diffieHellman:|^modPow:' scripts/engine.test.mjs
       - run: npm run build
       - name: Match every production file to the tested build
         working-directory: dist
         run: |
           set -eu -o pipefail
           actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
-          test "${actual%% *}" = "1d8af219475f38f2ad4ce12779d080c7871369de99562e5e29ac84bad52b79da"
+          test "${actual%% *}" = "d4469b163948b23c647e770cde5cd350129ea4bc97163c102674032217652e65"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -67,7 +67,7 @@ jobs:
   # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
   # are now the same definition and cannot drift apart.
   gate:
-    if: (github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != '13309fc273c3af546b0aa4f179d32442226a50b6')
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != '7551f26a8419cbd4fe3926b36ddac785898531fd')
     uses: ./.github/workflows/gate.yml
 
   # Build only. Every gate step that used to live here -- engine tests, the

@@ -25,7 +25,7 @@ permissions:
 jobs:  # The gate itself lives in gate.yml and is called from here and from
   # deploy.yml, so there is one copy rather than two kept equal by hand.
   verify:
-    if: (github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != '13309fc273c3af546b0aa4f179d32442226a50b6')
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != '7551f26a8419cbd4fe3926b36ddac785898531fd')
     uses: ./.github/workflows/gate.yml
 
   # Dependabot only. Depends on every gate job in this workflow, so a bump can
