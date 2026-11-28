@@ -23,7 +23,7 @@ The first three public-key generations rely on the hardness of the discrete-log 
 3. **Five generations.** The existing tablist keeps DH, ECDH, X25519, ML-KEM, and hybrid as five generations with their mechanics, assumptions, sizes, migration pressure, and quantum status.
 4. **DH, active interception, and device pairing.** Run toy Diffie–Hellman, see why both exponent towers meet at `g^(ab)`, recover a toy exponent, then watch a real AES-GCM relay succeed until Ed25519 authentication stops it. A second comparison models a displayed short code: an honest exchange, Eve adapting a nonce after seeing the target code, and the same choice rejected by a prior commitment.
 5. **ECDH.** Plot the full toy curve and step through scalar multiplication one point at a time before contrasting the toy curve with Curve25519.
-6. **ML-KEM and hybrid.** Run real ML-KEM-768, mutate its ciphertext, and combine its secret with a real X25519 secret through HKDF.
+6. **ML-KEM and hybrid.** Run real ML-KEM-768, mutate its ciphertext, and combine its secret with the numeric DH result from the earlier teaching panel through HKDF.
 7. **Compare, sizes, and dated history.** Put all five deployed generations on one screen, compare byte sizes, and follow the evidence-backed history now including Merkle's 1978 paper.
 8. **Shor and Module-LWE.** Inspect classical order finding and its spectrum, then toggle Module-LWE noise and run the actual modular solver to see why the error term matters.
 9. **Production and synthesis.** Connect the mechanisms to current deployments, then close with the three distinctions the lesson is designed to preserve.
@@ -125,7 +125,7 @@ What is **not** tested, by design:
 - The exact text of every long-form explanation — that would freeze the prose against intentional editing.
 - Real-network behaviour. The page is fully static and client-side.
 
-The ML-KEM step is **not** simulated: it is real ML-KEM-768 (FIPS 203) from the vetted `@noble/post-quantum` library, and the hybrid combine mixes a real X25519 secret with the real ML-KEM secret via HKDF. The DH and ECDH panels remain deliberately toy-sized (so the discrete-log break can run in your browser) and are labelled as such; those toy parameters are the only "not for production" primitives in the demo.
+The ML-KEM panel runs ML-KEM-768 from `@noble/post-quantum`. The visible hybrid panel passes the numeric DH result from section 2 and the ML-KEM result to `hybridCombine`. Its HKDF input starts with the ML-KEM secret, followed by the encoded teaching DH value. A separate tested `hybridHandshake` helper performs an X25519 exchange. The interactive panel derives a lab session key with its own context label.
 
 CI runs `build + test + smoke + axe` on every push to `main` and on every PR (`.github/workflows/ci.yml`). The deploy workflow (`.github/workflows/deploy.yml`) only fires on push to `main`.
 
