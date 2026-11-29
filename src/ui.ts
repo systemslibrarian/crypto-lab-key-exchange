@@ -1159,10 +1159,11 @@ function renderKemResult(r: KemResult): string {
 			</div>
 		</div>
 		<div class="kx-side kem-tamper">
-			<p class="hero-metric-label">Forge check — flip one ciphertext bit</p>
+			<p class="hero-metric-label">Tamper comparison — flip one ciphertext bit</p>
 			<p class="mono-inline">Alice decapsulates the tampered ciphertext to a <em>different</em> secret: <strong>${shortHex(r.tamperedSecret)}</strong></p>
-			<p class="mono-inline mono-status ${r.tamperRejected ? 'mono-status--ok' : 'mono-status--bad'}">${r.tamperRejected ? '✓ Implicit rejection (FIPS 203): a forged ciphertext never yields Bob’s secret' : '✗ Tampered ciphertext produced Bob’s secret — this should not happen'}</p>
+			<p class="mono-inline mono-status ${r.tamperRejected ? 'mono-status--ok' : 'mono-status--bad'}">${r.tamperRejected ? '✓ The changed ciphertext yielded a different secret in this run' : '✗ Tampered ciphertext produced Bob’s secret — this should not happen'}</p>
 		</div>
+		<p class="kx-footnote">FIPS 203 implicit rejection returns a fallback secret without an explicit failure flag. This panel compares the two secrets for teaching. A communicating protocol must authenticate or confirm the resulting key.</p>
 		<p class="kx-footnote">${r.note}</p>
 	`;
 }
@@ -1184,7 +1185,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 			<div>
 				<p class="section-kicker">Section · 6</p>
 				<h2 id="hybrid-heading">Hybrid combine</h2>
-				<p class="panel-copy">Combine the ML-KEM secret with the four-byte toy DH value using labelled HKDF-SHA256. The 32-byte result illustrates key derivation. The calculator does not authenticate peers or establish a TLS connection.</p>
+				<p class="panel-copy">Combine the ML-KEM secret with the four-byte toy DH value using labelled HKDF-SHA256. The 32-byte result illustrates key derivation. The calculator binds neither peer identities nor the handshake transcript.</p>
 			</div>
 		</div>
 		${threatBadges(['passive', 'quantum', 'migration'], ['active'])}
@@ -1216,7 +1217,8 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
       <p>Here the classical input is a four-byte toy DH value. In X25519MLKEM768,
         <code>mlkem_secret ‖ x25519_secret</code> combines two 32-byte secrets in a fixed order.
         TLS feeds the result into its key schedule and binds traffic keys to the handshake transcript.
-        See <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-4.3">RFC 10024 § 4.3</a>.</p>
+        See <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-4.3">RFC 10024 § 4.3</a>.
+        <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-6">Section 6</a> relies on the TLS transcript in its security analysis. The confidentiality hedge applies under those protocol assumptions. Peer authentication is a separate check.</p>
       <p>The two key-share payloads include 2,272 extra bytes from ML-KEM-768 compared with
         X25519 alone. The client sends 1,184 + 32 = 1,216 bytes and the server sends
         1,088 + 32 = 1,120 bytes. These counts exclude TLS framing and other handshake fields.</p>
@@ -1261,7 +1263,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 				</div>
 				<div class="kx-side">
 					<p class="hero-metric-label">Combiner output = HKDF-SHA256(kem ‖ dh<sub>4B</sub>, info = label)</p>
-					<p class="mono-inline">${session} ${copyChip(session, 'session key')}</p>
+					<p class="mono-inline">${session} ${copyChip(session, 'educational combiner output')}</p>
 				</div>
 				<p class="kx-footnote">The calculator puts the 32-byte ML-KEM secret first and encodes the toy DH value as four big-endian bytes. HKDF-SHA256 uses an empty salt and a fixed label to derive the 32-byte result.</p>
 			`;
@@ -1322,7 +1324,7 @@ function renderDecisionCard(): HTMLElement {
 			</div>
 			<div class="decision-row">
 				<p class="hero-metric-label">Migrating today</p>
-				<p class="panel-copy"><strong>Use hybrid X25519+ML-KEM-768.</strong> The TLS group X25519MLKEM768 is what Cloudflare, Chrome, and AWS ship today; Apple iMessage PQ3 and Signal PQXDH ship their own ECDH+Kyber pairings. Secure if either half holds.</p>
+				<p class="panel-copy"><strong>Use hybrid X25519+ML-KEM-768.</strong> In TLS 1.3, use the standardized X25519MLKEM768 group where supported. It aims to protect the negotiated secret if one component remains secure under the TLS assumptions. Use the application’s peer-authentication checks as well.</p>
 			</div>
 			<div class="decision-row decision-row--warn">
 				<p class="hero-metric-label">In every case</p>
@@ -1376,7 +1378,7 @@ function renderSynthesis(): HTMLElement {
 			</li>
 			<li>
 				<h3>Hybrid is the migration bridge, not a destination.</h3>
-				<p class="panel-copy">X25519MLKEM768 in TLS 1.3 is what production ships today. Secure if either half holds; once we are confident in ML-KEM and the quantum threat is acute, the classical half may be retired.</p>
+				<p class="panel-copy">X25519MLKEM768 combines a classical and a post-quantum secret inside TLS 1.3. This hedges confidentiality under the protocol’s assumptions. It does not replace transcript and peer authentication.</p>
 			</li>
 		</ol>
 	`;

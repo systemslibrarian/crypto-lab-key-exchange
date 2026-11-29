@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 const NEGATIVE_CLAIM = 'Merkle puzzles give only a quadratic work gap: an eavesdropper who spends about L·|K| block-cipher operations recovers the secret. The protocol is not secure in the cryptographic sense.';
 
@@ -311,4 +312,27 @@ test('real-scale exponent is recomputed from the displayed expected-half formula
   expect(Math.floor(Math.log2(expected))).toBe(58);
   const exponents = await page.locator('.puzzle-scale-card h3 sup').allTextContents();
   expect(exponents.map(Number)).toEqual([30, Math.floor(Math.log2(expected))]);
+});
+
+
+test('hybrid teaching checks distinguish agreement, derivation and TLS', async ({ page }) => {
+  await boot(page);
+  const dh = page.locator('#dh-output');
+  const hybrid = page.locator('#hybrid');
+  await expect(dh).toContainText('raw Diffie–Hellman shared secret');
+  const output = hybrid.locator('#hybrid-out-chip');
+  await expect(hybrid.locator('#hybrid-dh-chip')).toHaveText('2');
+  await expect(output).toHaveText(/^[a-f0-9]{16}…[a-f0-9]{8}$/);
+  const original = await output.innerText();
+  await page.locator('#dh-a').fill('7');
+  await expect(hybrid.locator('#hybrid-dh-chip')).toHaveText('15');
+  await expect(output).toHaveText(/^[a-f0-9]{16}…[a-f0-9]{8}$/);
+  await expect(output).not.toHaveText(original);
+  await hybrid.getByText('How does this differ from the TLS hybrid group?').click();
+  await expect(hybrid).toContainText('1,216 bytes');
+  await expect(hybrid).toContainText('1,120 bytes');
+  await expect(hybrid).toContainText('Peer authentication is a separate check.');
+  const scan = await new AxeBuilder({ page }).include('#hybrid')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
 });

@@ -14,7 +14,7 @@ puzzle-search costs. A cancelled, rebuilt, or replaced run cannot update the
 current verdict, including when Worker is unavailable and work falls back to the
 main thread.
 
-The first three public-key generations rely on the hardness of the discrete-log problem in Z_p* or on an elliptic curve, all of which Shor's algorithm breaks in polynomial time on a fault-tolerant quantum computer. ML-KEM rests on Module-LWE over polynomial rings — a lattice problem Shor doesn't touch — and hybrid is the bridge: derive a session key from both halves so neither failing alone breaks the channel. The DH and ECDH primitives are implemented from scratch in TypeScript with deliberately tiny parameters so the math is visible; the discrete-log attack on Z_p* is real and runs in milliseconds. The ML-KEM step is **real ML-KEM-768 (FIPS 203)** from [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) — production-grade parameters, full Module-LWE, NTT, and compression — and the hybrid combine mixes an actual X25519 secret with the ML-KEM secret through HKDF, matching the shape of the production X25519MLKEM768 combiner.
+The first three public-key generations rely on the hardness of the discrete-log problem in Z_p* or on an elliptic curve, all of which Shor's algorithm breaks in polynomial time on a fault-tolerant quantum computer. ML-KEM rests on Module-LWE over polynomial rings — a lattice problem Shor doesn't touch — and hybrid key agreement combines two shared secrets to hedge the confidentiality of the handshake secret under the protocol’s security assumptions. The DH and ECDH primitives are implemented from scratch in TypeScript with deliberately tiny parameters so the math is visible; the discrete-log attack on Z_p* is real and runs in milliseconds. The ML-KEM step is **real ML-KEM-768 (FIPS 203)** from [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) — standardized parameters, full Module-LWE, NTT, and compression. The live hybrid calculator uses a four-byte toy Diffie–Hellman value and a real ML-KEM secret as inputs to standalone labelled HKDF-SHA-256. The TLS group X25519MLKEM768 concatenates two 32-byte secrets in ML-KEM-first order and passes the result to the TLS key schedule. RFC 10024 §6 relies on the TLS transcript in its security analysis. The browser exercise does not establish an authenticated channel, certify a random generator, or provide constant-time execution or guaranteed memory erasure.
 
 ## Exhibits
 
@@ -31,7 +31,7 @@ The first three public-key generations rely on the hardness of the discrete-log 
 ## When to Use It
 
 - **Teaching the migration story** — show why "post-quantum" is not just a bigger key, it's a different mechanic.
-- **Briefing engineers on hybrid** — make X25519MLKEM768 concrete by computing the combine yourself.
+- **Briefing engineers on hybrid** — compare the toy calculator with the X25519MLKEM768 input order and TLS key schedule.
 - **Demonstrating why discrete log fails on tiny primes** — the "Break it" button actually recovers Alice's secret exponent, and the same algorithm would take heat-death timescales on a real 2048-bit DH group.
 - **Reference: in production, use these** — X25519 today for classical ECDH; ML-KEM (FIPS 203) for post-quantum; hybrid X25519+ML-KEM during migration. Use a vetted library (BoringSSL, OpenSSL, liboqs, libsodium, BouncyCastle) — never roll your own.
 - Do NOT use this demo's tiny p, g, or curve for anything — they exist so the brute-force discrete log can run in your browser. That is the entire point of choosing them.
@@ -93,7 +93,7 @@ If you have **15 minutes** — a brown-bag walk-through:
 5. "Break it" — recover Alice's exponent and read the scaling table
 6. MitM panel — see Alice and Bob end with mismatched secrets, then hit **Relay it** and watch Eve decrypt the actual message and re-encrypt it to Bob; hit **Require Bob’s signed share** to watch an Ed25519 check stop the identical attack
 7. KEM section — note the *shape* change vs DH
-8. Hybrid combine — run it once, expand "Why is this secure if either half holds?"
+8. Hybrid combine — run it once and expand "How does this differ from the TLS hybrid group?"
 9. Synthesis card
 
 If you have **30 minutes** — a class or onboarding session:

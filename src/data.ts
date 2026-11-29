@@ -70,7 +70,7 @@ export const GENERATIONS: Generation[] = [
 		year: 2024,
 		name: 'ML-KEM (FIPS 203, derived from Kyber)',
 		mechanic:
-			'Not Diffie–Hellman at all. A Key Encapsulation Mechanism: Bob generates a fresh secret and encrypts it TO Alice’s public key; Alice decapsulates with her secret key. Different shape, same end state — both parties hold the same key.',
+			'Not Diffie–Hellman at all. A Key Encapsulation Mechanism: Bob encapsulates to Alice’s public key and derives a ciphertext and a shared secret. Alice decapsulates the ciphertext with her secret key. Different shape, same end state — both parties hold the same key.',
 		hardProblem:
 			'Module Learning-With-Errors (Module-LWE) over polynomial rings. Conjectured hard for both classical and quantum adversaries.',
 		keySize: '~800–1568-byte public keys and ciphertexts depending on parameter set (ML-KEM-512/768/1024).',
@@ -85,14 +85,14 @@ export const GENERATIONS: Generation[] = [
 		year: 2024,
 		name: 'Hybrid X25519+ML-KEM',
 		mechanic:
-			'Run both X25519 and ML-KEM in parallel, then derive the session key from the two secrets concatenated — H(mlkemSecret || x25519Secret) in the deployed TLS group X25519MLKEM768, which puts the ML-KEM half first. Both halves must break to break the channel.',
+			'In TLS X25519MLKEM768, concatenate the 32-byte ML-KEM secret and the 32-byte X25519 secret, in that order. TLS uses the result as input to its transcript-bound key schedule.',
 		hardProblem:
-			'Either ECDLP on Curve25519 *or* Module-LWE must hold. The combined session key is at least as strong as the stronger of the two.',
-		keySize: 'Sum of both: ~32 + ~1100 bytes for X25519MLKEM768, depending on the parameter set.',
+			'The TLS design aims to preserve confidentiality of the negotiated secret if one component remains secure under the protocol’s assumptions. Peer authentication is a separate property.',
+		keySize: '1,216-byte client share and 1,120-byte server share for X25519MLKEM768, excluding TLS framing.',
 		drove:
 			'Belt-and-braces migration. ML-KEM is young; X25519 has decades of cryptanalysis. Hybrid hedges against an unknown weakness in either while you transition.',
 		threat:
-			'A quantum computer breaks the X25519 half, but not the ML-KEM half — so the combined key still resists. A future weakness in ML-KEM still leaves X25519 protecting classical adversaries.',
+			'An attacker with a sufficiently capable quantum computer could break X25519. The confidentiality hedge then depends on ML-KEM and the TLS construction.',
 		pqSafe: true,
 	},
 ];
@@ -110,9 +110,9 @@ export interface SizeEntry {
 // X25519MLKEM768 sums the two halves.
 export const SIZES: SizeEntry[] = [
 	{ id: 'dh', label: 'DH (2048-bit)', bytes: 256, note: 'p ≈ 2^2048; one big number per side.' },
-	{ id: 'ecdh', label: 'ECDH (P-256)', bytes: 32, note: 'Compressed point on a 256-bit curve.' },
+	{ id: 'ecdh', label: 'ECDH (P-256)', bytes: 65, note: 'TLS 1.3 uncompressed point: one prefix byte and two 32-byte coordinates. SEC 1 compressed form is 33 bytes.' },
 	{ id: 'x25519', label: 'X25519', bytes: 32, note: 'Hard-coded Curve25519, 32-byte u-coordinate.' },
-	{ id: 'mlkem', label: 'ML-KEM-768', bytes: 1184, note: 'FIPS 203 default; ciphertext is 1088 bytes.' },
+	{ id: 'mlkem', label: 'ML-KEM-768', bytes: 1184, note: 'Middle FIPS 203 parameter set; ciphertext is 1088 bytes.' },
 	{ id: 'hybrid', label: 'X25519MLKEM768', bytes: 1216, note: '32 + 1184. Production hybrid in TLS 1.3 today.' },
 ];
 
@@ -326,7 +326,7 @@ export const GLOSSARY: GlossaryEntry[] = [
 	},
 	{
 		term: 'Hybrid',
-		def: 'Run a classical key exchange (X25519) and a post-quantum KEM (ML-KEM) in parallel, then derive the session key from both halves. Secure if either holds.',
+		def: 'Combine a classical and a post-quantum secret. Any guarantee that one secure component preserves confidentiality depends on the exact combiner and protocol.',
 	},
 	{
 		term: 'Harvest-now-decrypt-later',
