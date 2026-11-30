@@ -15,67 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  reviewed-artifact:
-    name: Verify the reviewed site and its production files
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '325855ffa9581e28920462555ee846f587049061'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Require the reviewed source and exact parent
-        run: |
-          test "$(git rev-parse HEAD^)" = "325855ffa9581e28920462555ee846f587049061"
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/ci.yml' ':(exclude).github/workflows/deploy.yml' ':(exclude)README.md' ':(exclude)src/data.ts' ':(exclude)src/ui.ts' ':(exclude)e2e/claims.spec.ts'
-          sha256sum --check <<'SUMS'
-          7f35d894d5fecff1b7c5af8d4699e85ae349ceaf9b2e713dbf0e810d10e56691  README.md
-          c03ad54d749c15d4636d9ad4005c72250d6baa6d87424601002dd8797c3f9df9  src/data.ts
-          aa36a0c289bcb5e90552b49652cd3298990867bfe4b95f61a233d0ac3edd6026  src/ui.ts
-          54c469a98ecce1c102820bfe25e6a80ea621380d4b68190cd5813461b05f6ecb  e2e/claims.spec.ts
-          SUMS
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Run the correction checks
-        run: |
-          node --experimental-strip-types --no-warnings --test --test-name-pattern='^diffieHellman:|^modPow:|^hybridCombine:|^hybridHandshake:|^ML-KEM-768 KAT:' scripts/engine.test.mjs
-      - run: npm run build
-      - run: npx playwright install chromium
-      - run: npx --no-install playwright test e2e/claims.spec.ts -g "hybrid teaching checks"
-      - name: Match every production file to the tested build
-        working-directory: dist
-        run: |
-          set -eu -o pipefail
-          actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
-          test "${actual%% *}" = "6235970ade87841f35a00d504c856161c3b0831af2d8c9ee0f21f2b2e08ddf47"
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-
-  publish-reviewed-artifact:
-    name: Publish the verified site
-    needs: reviewed-artifact
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
-    steps:
-      - id: publish
-        uses: actions/deploy-pages@v5
-
   # The gate, called rather than copied. This is the same workflow the
   # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
   # are now the same definition and cannot drift apart.
   gate:
-    if: (github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != '325855ffa9581e28920462555ee846f587049061')
     uses: ./.github/workflows/gate.yml
 
   # Build only. Every gate step that used to live here -- engine tests, the
