@@ -235,7 +235,17 @@ async function run(label, deviceOpts) {
 	assert(/July 2022/.test(mlkemDetail) && /FIPS 203 in August 2024/.test(mlkemDetail), 'ML-KEM was selected July 2022 and standardised August 2024');
 	await page.locator('#gen-tab-hybrid').click();
 	const hybridDetail = (await page.locator('.gen-detail').textContent()) ?? '';
-	assert(/H\(mlkemSecret \|\| x25519Secret\)/.test(hybridDetail), 'hybrid panel puts the ML-KEM secret first');
+	// 023b7c6 replaced the pseudo-formula "H(mlkemSecret || x25519Secret)" with
+	// what TLS actually does: concatenate the two 32-byte secrets, ML-KEM half
+	// first, and feed the result into the transcript-bound key schedule rather
+	// than a bare hash. The ordering is still the claim under test, so assert the
+	// corrected sentence and that the bare H() has not come back.
+	assert(
+		/concatenate the 32-byte ML-KEM secret and the 32-byte X25519 secret, in that order/.test(
+			hybridDetail,
+		) && /transcript-bound key schedule/.test(hybridDetail) && !/H\(/.test(hybridDetail),
+		'hybrid panel puts the ML-KEM secret first, as key-schedule input',
+	);
 	await page.locator('#gen-tab-dh').click();
 
 	// Copy buttons present on key outputs
