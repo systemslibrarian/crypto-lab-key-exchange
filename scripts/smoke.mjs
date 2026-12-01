@@ -170,7 +170,11 @@ async function run(label, deviceOpts) {
 	const deployments = await page.locator('#production .panel-card').count();
 	assert(deployments === 5, `production section has 5 deployments (got ${deployments})`);
 	const refs = await page.locator('.ref-row').count();
-	assert(refs === 9, `references has 9 entries (got ${refs})`);
+	assert(refs === 10, `references has 10 entries (got ${refs})`);
+	const galactic = (await page.locator('#galactic-note').textContent()) ?? '';
+	assert(galactic.includes('not practical for the parameter sets of ML-KEM and ML-DSA'), 'galactic note quotes the paper\'s own scope');
+	assert(galactic.includes('no longer true asymptotically'), 'galactic note retires the Grover-only claim');
+	assert(!((await page.locator('body').textContent()) ?? '').includes('No quantum algorithm is known to beat the best classical lattice algorithms by more than a Grover-style square-root factor'), 'retired Grover-only claim is gone');
 	const glossary = await page.locator('.glossary-row').count();
 	assert(glossary === 8, `glossary has 8 entries (got ${glossary})`);
 	const curveDots = await page.locator('.ec-svg-dot').count();

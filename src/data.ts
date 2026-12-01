@@ -77,7 +77,7 @@ export const GENERATIONS: Generation[] = [
 		drove:
 			'Harvest-now-decrypt-later. Traffic recorded today against X25519 becomes plaintext the moment a useful quantum computer exists. NIST PQC standardisation selected Kyber — now ML-KEM — as its primary KEM in July 2022 and published it as FIPS 203 in August 2024.',
 		threat:
-			'No known quantum algorithm breaks Module-LWE in polynomial time. Confidence comes from sustained cryptanalysis rather than a reduction to a single proven-hard problem.',
+			'No known quantum attack is practical against ML-KEM’s parameter sets. Asymptotically, a November 2026 paper gives quasi-polynomial quantum algorithms for search Module-LWE as the ring degree grows far past ML-KEM’s n = 256, a reminder that the ring’s algebraic structure is attack surface. Confidence comes from sustained cryptanalysis rather than a reduction to a single proven-hard problem.',
 		pqSafe: true,
 	},
 	{
@@ -280,6 +280,13 @@ export const REFERENCES: Reference[] = [
 		url: 'https://csrc.nist.gov/pubs/fips/203/final',
 	},
 	{
+		authors: 'Anthropic',
+		year: 2026,
+		title: 'Galactic quasi-polynomial quantum algorithms for integral and module lattices',
+		venue: 'Research paper, November 2026 (anthropics/formal-math)',
+		url: 'https://github.com/anthropics/formal-math/blob/487d55985d80f85f6b749248c513ec43eae38336/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf',
+	},
+	{
 		authors: 'D. Stebila, S. Fluhrer, S. Gueron',
 		year: 2026,
 		title: 'Hybrid Key Exchange in TLS 1.3',
@@ -322,7 +329,7 @@ export const GLOSSARY: GlossaryEntry[] = [
 	},
 	{
 		term: 'Module-LWE',
-		def: 'Module Learning-With-Errors. ML-KEM’s underlying hard problem: distinguish (A, A·s + e) from uniformly random, where s and e are short vectors over a polynomial ring. No known polynomial-time quantum attack.',
+		def: 'Module Learning-With-Errors. ML-KEM’s underlying hard problem: distinguish (A, A·s + e) from uniformly random, where s and e are short vectors over a polynomial ring. No known practical quantum attack at ML-KEM’s parameter sets; quasi-polynomial quantum algorithms (November 2026) apply only as the ring degree grows far beyond them.',
 	},
 	{
 		term: 'Hybrid',
