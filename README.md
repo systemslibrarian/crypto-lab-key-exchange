@@ -25,7 +25,7 @@ The first three public-key generations rely on the hardness of the discrete-log 
 5. **ECDH.** Plot the full toy curve and step through scalar multiplication one point at a time before contrasting the toy curve with Curve25519.
 6. **ML-KEM and hybrid.** Run real ML-KEM-768, mutate its ciphertext, and combine its secret with the numeric DH result from the earlier teaching panel through HKDF.
 7. **Compare, sizes, and dated history.** Put all five deployed generations on one screen, compare byte sizes, and follow the evidence-backed history now including Merkle's 1978 paper.
-8. **Shor and Module-LWE.** Inspect classical order finding and its spectrum, then toggle Module-LWE noise and run the actual modular solver to see why the error term matters.
+8. **Shor and Module-LWE.** Inspect classical order finding and the DFT of a window of residues. Shor’s quantum circuit instead transforms the exponent register and may need repeated samples. Then toggle Module-LWE noise and run the actual modular solver to see why the error term matters.
 9. **Production and synthesis.** Connect the mechanisms to current deployments, then close with the three distinctions the lesson is designed to preserve.
 
 ## When to Use It
@@ -99,7 +99,7 @@ If you have **15 minutes** — a brown-bag walk-through:
 If you have **30 minutes** — a class or onboarding session:
 1. Full top-to-bottom in nav order
 2. Pause on ECDH for the point plot, the "walk a·G one hop at a time" animation, and the Curve25519 contrast table
-3. Pause on Shor for the order-finding cycle, the "Shor in three registers" periodicity/spectrum visualization, and the resource estimates
+3. Pause on Shor for the order-finding cycle, the classical periodicity and spectrum plots, and the resource estimates
 4. Pause on Module-LWE for the `b = A·s + e` matrix layout, then flip the noise off/on and run the solver to feel why the noise is the whole game
 5. End on References & glossary — every claim has a stable link
 

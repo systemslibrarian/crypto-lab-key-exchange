@@ -1601,7 +1601,7 @@ function renderShor(): HTMLElement {
 			<div>
 				<p class="section-kicker">Section · 10</p>
 				<h2 id="shor-heading">Shor's algorithm — the threat</h2>
-				<p class="panel-copy">DH, ECDH, and X25519 all hide a secret as an exponent. Shor's algorithm (1994) finds that exponent in polynomial time on a fault-tolerant quantum computer — by reducing it to <em>period-finding</em>, a problem the quantum Fourier transform solves efficiently. Here is the classical post-processing on small numbers, so you can see what Shor would do <em>after</em> the quantum part.</p>
+				<p class="panel-copy">A sufficiently large fault-tolerant quantum computer could use Shor's discrete-log algorithm against DH, ECDH, and X25519. The example below uses small public numbers to illustrate the order-finding problem from Shor's separate factoring algorithm. The browser finds the order by classical iteration and then uses it in the factoring step.</p>
 			</div>
 		</div>
 		<div class="kx-inputs" role="group" aria-label="Shor inputs">
@@ -1624,26 +1624,26 @@ function renderShor(): HTMLElement {
 		<div class="panel-card shor-context">
 			<h3>What the quantum part actually does</h3>
 			<p class="panel-copy">
-				A classical computer can find the period <code>r</code> for tiny <code>N</code> by iterating <code>a, a², a³ …</code> until it sees 1 again — that's what you just did above. A quantum computer prepares a superposition over all <code>x</code>, applies <code>f(x) = aˣ mod N</code>, then quantum-Fourier-transforms the output register. Measuring gives a sample of the Fourier spectrum of <code>f</code>, which is sharply peaked at multiples of <code>1/r</code> — continued fractions on that sample recovers <code>r</code> in polynomial time. The same trick recovers the exponent in DH/ECDH/X25519 by finding the period of a closely-related function.
+				<a href="https://doi.org/10.1137/S0097539795293172">Shor's factoring paper, §5</a>, starts from a superposition of exponents <code>x</code> and computes <code>f(x) = aˣ mod N</code> in a second register. It applies the quantum Fourier transform to the <strong>exponent register</strong> and measures a frequency sample. Continued fractions supply a possible order from the sample. Several samples or bases may be needed before verification yields a useful order.
 			</p>
 			<p class="panel-copy">
-				<strong>Why Module-LWE survives Shor.</strong> Shor's speed-up needs a hidden <em>periodic</em> structure. Module-LWE offers no such period to find — the secret is a short vector, not a hidden exponent, and the noise <code>e</code> destroys whatever Fourier structure a noise-free instance might have. At ML-KEM's real parameter sets, no known quantum attack does more than modestly speed up the best classical lattice algorithms.
+				<strong>Why the order-finding example differs from Module-LWE.</strong> Module-LWE presents noisy linear relations over a polynomial ring. The discrete-log order-finding argument above does not apply to those relations. ML-KEM's assessment depends on the known attacks and the chosen parameters.
 			</p>
 			<p class="panel-copy" id="galactic-note">
-				<strong>The asymptotic picture changed in November 2026.</strong> A paper from Anthropic, <a href="https://github.com/anthropics/formal-math/blob/487d55985d80f85f6b749248c513ec43eae38336/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf" target="_blank" rel="noopener noreferrer"><cite>Galactic quasi-polynomial quantum algorithms for integral and module lattices</cite></a>, gives quantum algorithms for search Module-LWE over the ring ML-KEM uses, <code>Z[x]/(xⁿ + 1)</code>, that are quasi-polynomial as the ring degree <code>n</code> grows. Its leverage is the extra algebraic structure of that ring, the same structure that makes ML-KEM's keys small and fast. ML-KEM keeps <code>n = 256</code> fixed and scales the module rank, and the paper states the algorithms are "not practical for the parameter sets of ML-KEM and ML-DSA": at these sizes they are far slower than the attacks already known. ML-KEM is not broken. But "no quantum algorithm beats classical lattice attacks by more than a Grover-style factor" is no longer true asymptotically. This is one more reason to deploy ML-KEM as a hybrid with X25519, and to prefer ML-KEM-768 or ML-KEM-1024.
+				<strong>The asymptotic picture changed in November 2026.</strong> A paper from Anthropic, <a href="https://github.com/anthropics/formal-math/blob/487d55985d80f85f6b749248c513ec43eae38336/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf" target="_blank" rel="noopener noreferrer"><cite>Galactic quasi-polynomial quantum algorithms for integral and module lattices</cite></a>, gives quantum algorithms for search Module-LWE over the ring ML-KEM uses, <code>Z[x]/(xⁿ + 1)</code>, that are quasi-polynomial as the ring degree <code>n</code> grows. ML-KEM fixes <code>n = 256</code> and varies the module rank across its parameter sets. The authors state in §12.5 that their algorithms are "not practical for the parameter sets of ML-KEM and ML-DSA." The growing-degree result changes the asymptotic picture for the paper's families. The paper gives no deployment ranking for standardized ML-KEM parameter sets or hybrid groups.
 			</p>
 			<h3>Quantum resource estimates</h3>
-			<div class="table-shell" tabindex="0" role="region" aria-label="Quantum resource estimates to break RSA-2048 by factoring, 2048-bit Diffie-Hellman by finite-field discrete logarithm and Curve25519 by elliptic-curve discrete logarithm, with the source of each estimate">
+			<div class="table-shell" tabindex="0" role="region" aria-label="Quantum resource estimates to break RSA-2048 by factoring, 2048-bit Diffie-Hellman by finite-field discrete logarithm and NIST P-256 by elliptic-curve discrete logarithm, with the source of each estimate">
 				<table class="math-table shor-resources">
 					<thead><tr><th>Target</th><th>Logical qubits</th><th>Physical qubits</th><th>Wall time</th><th>Source</th></tr></thead>
 					<tbody>
 						<tr><td>RSA-2048</td><td class="mono-cell">≈ 6 190</td><td class="mono-cell">≈ 20 000 000</td><td class="mono-cell">≈ 8 hours</td><td>Gidney &amp; Ekerå, 2019</td></tr>
 						<tr><td>2048-bit DH (FFDHE-2048, short exponent)</td><td class="mono-cell">not stated</td><td class="mono-cell">≈ 20 000 000</td><td class="mono-cell">≈ 1.2 hours per run</td><td>Gidney &amp; Ekerå, 2019, Table 4 (safe-prime, short exponent, z = 112; 9% retry risk)</td></tr>
-						<tr><td>Curve25519 (ECDLP)</td><td class="mono-cell">≈ 2 330</td><td class="mono-cell">≈ 11 000 000</td><td class="mono-cell">≈ hours</td><td>Roetteler, Naehrig, Svore &amp; Lauter, ASIACRYPT 2017</td></tr>
+						<tr><td>NIST P-256 (ECDLP)</td><td class="mono-cell">≤ 2 330</td><td class="mono-cell">not estimated</td><td class="mono-cell">not estimated</td><td><a href="https://arxiv.org/abs/1706.06752">Roetteler, Naehrig, Svore &amp; Lauter, ASIACRYPT 2017</a></td></tr>
 					</tbody>
 				</table>
 			</div>
-			<p class="kx-footnote">These figures come from two different papers and are not directly comparable. The RSA-2048 row is Gidney &amp; Ekerå's headline result, and the 8 hours is their figure for <em>factoring</em>, not for any discrete logarithm; its abstract-circuit logical-qubit count is 3n + 0.002·n·lg n — 6 190 at n = 2048. The finite-field row is the safe-prime short-exponent case from their Table 4, which reports physical qubits and runtime <em>per run</em> (with a 9% chance of needing another run) and states no logical-qubit count, so that cell is left empty rather than borrowed from the factoring circuit; with full-length exponents the same table gives 26 megaqubits and 11 hours per run, and Shor's algorithm with the group order known gives 26 megaqubits and 7.0 hours per run (their Table 5). Meanwhile the ECDLP row is Roetteler et al.'s logical-qubit count of 9n + 2⌈log₂ n⌉ + 10, which is 2 330 at n = 256; its physical-qubit and wall-time figures are extrapolations under comparable surface-code assumptions rather than numbers either paper states. Today's best superconducting hardware is on the order of 1 000 noisy physical qubits. The gap is huge — but the curve of progress and the long lifetime of harvested traffic are exactly why production has already started migrating.</p>
+			<p class="kx-footnote">These figures come from two different papers and are not directly comparable. The RSA-2048 row is Gidney &amp; Ekerå's headline result, and the 8 hours is their figure for <em>factoring</em>, not for any discrete logarithm; its abstract-circuit logical-qubit count is 3n + 0.002·n·lg n — 6 190 at n = 2048. The finite-field row is the safe-prime short-exponent case from their Table 4, which reports physical qubits and runtime <em>per run</em> (with a 9% chance of needing another run) and states no logical-qubit count, so that cell is left empty rather than borrowed from the factoring circuit; with full-length exponents the same table gives 26 megaqubits and 11 hours per run, and Shor's algorithm with the group order known gives 26 megaqubits and 7.0 hours per run (their Table 5). The ECDLP row uses Roetteler et al.'s bound of 9n + 2⌈log₂ n⌉ + 10 logical qubits, giving 2 330 for the studied NIST P-256 curve. The paper supplies a circuit estimate. A physical-qubit count or elapsed time would require a separate hardware and error-correction model.</p>
 		</div>
 	`;
 
@@ -1721,19 +1721,14 @@ function renderShorResult(
 	`;
 }
 
-// "Shor in three registers": the step the quantum computer actually does.
-// We plot the REAL function f(x) = a^x mod N (register 2, the periodic one)
-// and the REAL magnitude of its Discrete Fourier Transform over a window
-// (register 3, what the QFT produces). The DFT of a periodic sequence peaks
-// at multiples of window/r — those peaks are exactly what continued fractions
-// turn into r. Nothing here is faked: the bars are the true modular powers and
-// the spectrum is a true |DFT|. It is labelled as the classical stand-in for
-// the quantum step so no one mistakes iteration for the quantum advantage.
+// The plots show a classical residue sequence and its DFT magnitude.
+// The quantum algorithm instead measures a frequency after transforming
+// the exponent register of the joint quantum state.
 function renderShorPeriodViz(N: number, a: number, period: number): string {
 	if (gcdInt(a, N) !== 1 || period <= 0) {
-		return `<p class="shor-viz-note">Pick an <code>a</code> coprime to ${N} with an even period to see the periodic structure the quantum Fourier transform exploits.</p>`;
+		return `<p class="shor-viz-note">Pick an <code>a</code> coprime to ${N} to see the periodic structure the quantum Fourier transform exploits.</p>`;
 	}
-	// Register 2: the periodic function itself.
+	// Sample the periodic function over the displayed window.
 	const cols = Math.min(48, Math.max(period * 3, 16));
 	const fvals: number[] = [];
 	let cur = 1;
@@ -1742,9 +1737,9 @@ function renderShorPeriodViz(N: number, a: number, period: number): string {
 		cur = (cur * a) % N;
 	}
 
-	// Register 3: real |DFT| of f over the window. We report the magnitude at
-	// each frequency bin; a period-r signal concentrates energy at bins that
-	// are multiples of cols/r. We compute it honestly with the naive O(n^2) DFT
+	// Classical |DFT| of the sampled window. We report the magnitude at
+	// each frequency bin; a whole number of periods confines nonzero energy to harmonics.
+	// We use a direct O(n^2) DFT
 	// (cols is tiny). Bin 0 (the DC term) is dropped from the display since it
 	// only reflects the mean and would dwarf the informative peaks.
 	const mags: number[] = [];
@@ -1776,7 +1771,7 @@ function renderShorPeriodViz(N: number, a: number, period: number): string {
 		})
 		.join('');
 
-	// Mark the first full period span under register 2.
+	// Mark the first full period in the classical residue plot.
 	const periodBracket = `
 		<line class="shor-period-rule" x1="${pad}" y1="${rowH - 2}" x2="${pad + period * barW}" y2="${rowH - 2}" />
 		<text class="shor-viz-tick" x="${pad + (period * barW) / 2}" y="${rowH + 12}" text-anchor="middle">period r = ${period}</text>
@@ -1796,30 +1791,27 @@ function renderShorPeriodViz(N: number, a: number, period: number): string {
 	return `
 		<div class="panel-card shor-viz-card">
 			<div class="shor-viz-head">
-				<h3>Shor in three registers</h3>
-				<span class="shor-viz-badge">this is the step the quantum computer does</span>
+				<h3>Periodicity in a classical plot</h3>
+				<span class="shor-viz-badge">Classical Fourier illustration</span>
 			</div>
 			<p class="panel-copy shor-viz-lede">
-				A quantum computer holds all inputs <code>x</code> at once (register 1), computes
-				<code>f(x) = ${a}ˣ mod ${N}</code> into register 2, then Fourier-transforms register 3.
-				The plots below are the <em>real</em> function values and the <em>real</em> |DFT| of that
-				window — the classical stand-in for what the QFT produces in one shot.
+				The first plot shows the residues in this classroom example. The second plots the magnitude of their classical DFT, with the zero-frequency bin omitted. In the quantum algorithm, the exponent-register measurement gives one frequency sample from a probability distribution.
 			</p>
 			<figure class="shor-viz-figure">
-				<figcaption class="shor-viz-cap">Register 2 — <code>f(x) = ${a}ˣ mod ${N}</code> repeats every <strong>r = ${period}</strong> steps</figcaption>
+				<figcaption class="shor-viz-cap">Modular powers — <code>f(x) = ${a}ˣ mod ${N}</code> repeats every <strong>r = ${period}</strong> steps</figcaption>
 				<svg viewBox="0 0 ${W} ${rowH + 20}" width="100%" role="img" aria-label="Bar plot of a to the x mod N, showing it repeats every ${period} steps">
 					${fBars}
 					${periodBracket}
 				</svg>
 			</figure>
 			<figure class="shor-viz-figure">
-				<figcaption class="shor-viz-cap">Register 3 — |DFT| of that window peaks at multiples of <code>window / r</code>; continued fractions on a peak gives back <strong>r</strong></figcaption>
-				<svg viewBox="0 0 ${W} ${rowH + 8}" width="100%" role="img" aria-label="Fourier spectrum with sharp peaks at multiples of the window size over the period">
+				<figcaption class="shor-viz-cap">Classical |DFT| — harmonics occur at multiples of <code>window / r</code> when the window contains whole periods. A partial period spreads energy into neighboring bins.</figcaption>
+				<svg viewBox="0 0 ${W} ${rowH + 8}" width="100%" role="img" aria-label="Classical Fourier magnitudes of the displayed modular powers, excluding bin zero">
 					${sBars}
 				</svg>
 			</figure>
 			<p class="kx-footnote shor-viz-foot">
-				The cycle you iterated above is the <strong>classical</strong> way to find <code>r</code>; it is linear in <code>N</code>. The quantum win is that the QFT surfaces those peaks in <em>one</em> query regardless of <code>N</code>'s size. Module-LWE has no such hidden period for the transform to expose — which is the whole reason it survives Shor.
+				The browser already knows <code>r</code> from iterating the cycle. It uses that value to highlight harmonics in the plot. The quantum speed-up comes from efficiently sampling frequency information without enumerating the classical cycle. A single sample need not determine the order.
 			</p>
 		</div>
 	`;
