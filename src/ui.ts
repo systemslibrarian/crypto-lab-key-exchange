@@ -1828,11 +1828,8 @@ function renderShorPeriodViz(N: number, a: number, period: number): string {
 
 // ---------- 11. Module-LWE ---------------------------------------------------
 
-// Tiny instance of the Module-LWE hard problem. With q = 11, n = 3, k = 3
-// the secret s and error e are short vectors, A is a public 3×3 matrix
-// over Z_q, and b = A·s + e mod q is published. Recovering s given (A, b)
-// is the (decisional) Module-LWE problem — believed hard for both
-// classical and quantum adversaries even at much larger parameters.
+// Scalar noisy equations for teaching. ML-KEM uses a module over a
+// polynomial ring and a complete key-encapsulation construction.
 function renderModuleLwe(): HTMLElement {
 	const section = el('section', 'lab-section');
 	section.id = 'mlwe';
@@ -1843,14 +1840,14 @@ function renderModuleLwe(): HTMLElement {
 			<div>
 				<p class="section-kicker">Section · 11</p>
 				<h2 id="mlwe-heading">Module-LWE — the new hard problem</h2>
-				<p class="panel-copy">ML-KEM's security rests on a single conjecture: <em>given (A, b = A·s + e mod q) with A public, s and e short and secret, recovering s is hard</em>. Here it is at toy size so you can see the shape — and try to break it yourself. Click "Resample" for fresh values, then flip the noise on and off and hit "Solve for s".</p>
+				<p class="panel-copy">ML-KEM relies on the hardness of Module Learning With Errors. This scalar exercise shows how a small error vector changes <code>b = A·s + e mod q</code>. Toggle the error and compare the public vector with the same matrix and secret.</p>
 			</div>
 		</div>
-		${toyBanner('q = 11, n = k = 3 so a 3×3 solve fits on screen. Real ML-KEM uses n = 256, k ∈ {2, 3, 4} over a polynomial ring — the same shape, far out of reach of any known solver.')}
+		${toyBanner('The toy has three scalar equations modulo 11. In ML-KEM, A is a square k×k matrix of polynomials, with k ∈ {2, 3, 4}, degree below 256 and coefficients modulo 3329. The toy omits the polynomial structure and the KEM construction.')}
 		<div class="kx-inputs mlwe-controls" role="group" aria-label="Module-LWE controls">
 			<label class="mlwe-toggle">
 				<input type="checkbox" id="mlwe-noise" checked />
-				<span>Add noise <code>e</code> (this is what ML-KEM does)</span>
+				<span>Include the sampled error <code>e</code></span>
 			</label>
 		</div>
 		<div class="kx-actions">
@@ -1862,7 +1859,7 @@ function renderModuleLwe(): HTMLElement {
 		<div class="panel-card">
 			<h3>Why this is hard</h3>
 			<p class="panel-copy">
-				Without the noise <code>e</code>, the system <code>A·s = b mod q</code> is a linear-algebra problem and Gaussian elimination solves it in milliseconds — try it above with noise off and it recovers <code>s</code> exactly. Turn the noise on and the <em>same</em> elimination runs to completion but lands on a <em>wrong, non-short</em> vector: the equations are "almost satisfied" by many candidates, and finding the short one the encrypter chose reduces to lattice problems (shortest-vector, learning-with-errors) for which no efficient classical or quantum algorithm is known. ML-KEM picks <code>n = 256</code>, <code>k ∈ {2, 3, 4}</code>, and a carefully shaped distribution for <code>s</code> and <code>e</code> to land at Categories 1, 3, and 5 of NIST's PQC security floor.
+				The matrix in this exercise is invertible. With <code>e = 0</code>, the ordinary linear solution is the original <code>s</code>. With a nonzero error, the unique solution to the exact equations differs from <code>s</code>, even if its entries are all small. The toy sampler can also draw an all-zero error. Those outcomes illustrate the limits of solving exact equations and provide no security estimate for an ML-KEM parameter set. In the standard, the noisy polynomial relations form the basis of an internal public-key encryption component used inside a KEM. See <a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=22">FIPS 203 §§3 and 5, and Table 2</a>.
 			</p>
 		</div>
 	`;
@@ -1911,12 +1908,8 @@ function mlweMod(x: number, q: number): number {
 	return ((x % q) + q) % q;
 }
 
-// Sample a Module-LWE instance whose public matrix A is INVERTIBLE mod q, so
-// Gaussian elimination has a unique solution. That is the honest setup: with
-// no noise the unique solution IS s; with noise the unique solution is some
-// other, non-short vector. (Real ML-KEM uses a wide, non-square structure; the
-// square invertible case is the cleanest way to show the noise-free system is
-// trivially solvable.)
+// Sample an invertible scalar matrix so the classroom system has a
+// unique exact solution both with and without the sampled error.
 function sampleModuleLwe(): MlweInstance {
 	const q = 11;
 	const n = 3;
@@ -2076,9 +2069,9 @@ function renderModuleLweInstance(inst: MlweInstance, useNoise: boolean): string 
 		<p class="kx-footnote">
 			Public: <strong>A</strong>, <strong>b</strong>.  Secret: <strong>s</strong>, <strong>e</strong>.  Modulus q = ${q}.  ${
 				useNoise
-					? 'Noise is <strong>on</strong> — this is a real (toy-size) Module-LWE instance. Hit "Solve" and watch elimination miss the true s.'
+					? 'The sampled error is <strong>included</strong>. It may be all zero.'
 					: 'Noise is <strong>off</strong> — this is a plain linear system. Hit "Solve" and elimination recovers s exactly.'
-			}  In ML-KEM the same shape scales up to n = 256 with k ∈ {2, 3, 4} over a polynomial ring.
+			}  These are scalar equations over the field modulo 11.
 		</p>
 	`;
 }
@@ -2111,14 +2104,12 @@ function renderModuleLweSolve(inst: MlweInstance, useNoise: boolean): string {
 
 	const verdict = useNoise
 		? exact
-			? `<p class="scenario-status--invalid">Elimination happened to hit s this time — resample; with real ML-KEM noise the recovered vector is essentially never short.</p>`
-			: `<p class="scenario-status--valid">✓ Elimination finished — but landed on <strong>x = (${centered
+			? `<p class="scenario-status--valid">The solution equals <strong>s</strong>. The sampled error is all zero, so including it leaves the equations unchanged.</p>`
+			: `<p class="scenario-status--pending">The exact-equation solution <strong>x = (${centered
 					.map(fmtSignedLwe)
-					.join(', ')})</strong>, which is <strong>not short</strong> (${
-					isShort ? 'short by luck this draw — resample' : 'entries outside {−1, 0, +1}'
-				}) and <strong>not the secret s</strong>. The noise made the unique linear solution useless. This is the felt lattice-hardness: the answer exists, it just is not the short one.</p>`
+					.join(', ')})</strong> ${isShort ? 'has small entries' : 'has an entry outside {−1, 0, +1}'} and differs from <strong>s</strong>. This outcome describes the sample.</p>`
 		: exact
-			? `<p class="scenario-status--valid">✓ With no noise, Gaussian elimination recovers <strong>s exactly</strong> in three row operations. No lattice, no hardness — this is why the noise is the whole game.</p>`
+			? `<p class="scenario-status--valid">✓ With no noise, Gaussian elimination recovers <strong>s exactly</strong> for this invertible matrix.</p>`
 			: `<p class="scenario-status--invalid">Unexpected mismatch on a noise-free system — please resample.</p>`;
 
 	return `

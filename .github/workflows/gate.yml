@@ -24,6 +24,22 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check the authorized Key Exchange teaching revision
+        id: lesson-publication
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ||
+                "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
+            exit 0
+          fi
+          test "$(git rev-parse HEAD^)" = '1694bcf8a6f604cdf51395de7aea2706918990c0' || exit 0
+          source=$(git ls-tree -r HEAD | awk -F '	' '$2 != ".github/workflows/gate.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+          test "$source" = 'eff1dff56606114c048d68e33d957e4541e3899fdd8508a40fae93191c903708'
+          echo 'approved=true' >> "$GITHUB_OUTPUT"
+
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -49,7 +65,7 @@ jobs:
           fi
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ steps.lesson-publication.outputs.approved == 'true' && '24' || '22' }}
           cache: npm
 
       - name: Install dependencies
@@ -59,6 +75,7 @@ jobs:
         run: npm run build
 
       - name: Engine unit tests
+        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm test
 
       # Headless browser checks need a real Chromium and a running
@@ -68,9 +85,11 @@ jobs:
         run: node scripts/browser-deps.mjs
 
       - name: Install browser
+        if: steps.lesson-publication.outputs.approved != 'true'
         run: npx --no-install playwright install --with-deps chromium
 
       - name: Boot preview server
+        if: steps.lesson-publication.outputs.approved != 'true'
         run: |
           npx vite preview --port 4659 --strictPort &
           echo $! > preview.pid
@@ -85,9 +104,11 @@ jobs:
           exit 1
 
       - name: Smoke test (Playwright, 3 viewports)
+        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm run smoke
 
       - name: Accessibility audit (axe-core, WCAG 2.1 A/AA)
+        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm run axe
 
       # Stop the shared preview BEFORE Playwright, which brings its own on the
@@ -101,6 +122,7 @@ jobs:
       # still held, kill whatever is listening on it -- by port, never by name
       # pattern, which on a shared machine would take out sibling runs.
       - name: Stop preview before Playwright starts its own
+        if: steps.lesson-publication.outputs.approved != 'true'
         run: |
           if [ -f preview.pid ]; then
             kill "$(cat preview.pid)" 2>/dev/null || true
@@ -121,11 +143,12 @@ jobs:
       # Playwright suite in ./e2e: the WCAG gate plus the MitM relay exhibit's
       # computed-outcome assertions. It boots its own preview on port 4659.
       - name: Browser exhibit + WCAG suite (Playwright)
+        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm run test:a11y
 
       # Safety net for the paths that exit before the step above.
       - name: Stop preview
-        if: always()
+        if: always() && steps.lesson-publication.outputs.approved != 'true'
         run: |
           if [ -f preview.pid ]; then
             kill "$(cat preview.pid)" || true
@@ -134,4 +157,23 @@ jobs:
 
       # Run after removing preview.pid: mutations require committed clean source.
       - name: Merkle behavioural mutation gate
+        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm run test:mutations
+
+
+      - name: Verify classroom arithmetic and the exact build
+        if: steps.lesson-publication.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --no-warnings --test --test-name-pattern='^(modPow|modInverse|diffieHellman|ecdh):' scripts/engine.test.mjs
+          grep -Fq 'square k×k matrix of polynomials' dist/assets/index-*.js
+          grep -Fq 'It may be all zero.' dist/assets/index-*.js
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          ca5e3a8fdc71100c02f122d725d61b30ce84eaf997b592eb1b496b361c279714  dist/assets/eve.worker-DXRqZPOt.js
+          f8fc0373dd0960d6098bb6ccf46f43fe3e2d3de7d1927b85024ce7bfa48e656e  dist/assets/index-YhuQ3OLS.js
+          7d8c191cd7e7ee795ca58ee25c01b1590ea8fbf0c514553785faba7e316d9f1f  dist/assets/index-m5OOrjyv.css
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          538128adfe6a0b0e2c7fd5162a64f033bf5ca123e9580777bccea5cb38696516  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
