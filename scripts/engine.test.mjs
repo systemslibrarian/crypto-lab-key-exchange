@@ -28,6 +28,7 @@ import {
 } from '../src/engine.ts';
 
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
+import { x25519 } from '@noble/curves/ed25519.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 
@@ -261,6 +262,14 @@ test('hybridHandshake: real X25519 + real ML-KEM-768 -> both ends derive the sam
 	assert.equal(r.bobSessionKey.length, 64);
 	assert.equal(r.agree, true, 'Alice and Bob must derive identical session keys');
 	assert.equal(r.aliceSessionKey, r.bobSessionKey);
+});
+
+test('X25519 primitive used by hybridHandshake rejects malformed or all-zero peer input', () => {
+	const privateKey = new Uint8Array(32).fill(1);
+	const publicKey = x25519.getPublicKey(new Uint8Array(32).fill(2));
+	assert.equal(x25519.getSharedSecret(privateKey, publicKey).length, 32);
+	assert.throws(() => x25519.getSharedSecret(privateKey, new Uint8Array(31)));
+	assert.throws(() => x25519.getSharedSecret(privateKey, new Uint8Array(32)));
 });
 
 // ---------- Active MitM relay -------------------------------------------------

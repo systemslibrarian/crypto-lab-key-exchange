@@ -332,6 +332,9 @@ test('hybrid teaching checks distinguish agreement, derivation and TLS', async (
   await expect(hybrid).toContainText('1,216 bytes');
   await expect(hybrid).toContainText('1,120 bytes');
   await expect(hybrid).toContainText('Peer authentication is a separate check.');
+  await expect(page.locator('#kem .reuse-grid')).toContainText('encrypts internal randomness');
+  await expect(hybrid).toContainText('SecP hybrid groups place ECDHE first');
+  await expect(hybrid).toContainText('abort if their X25519 shared secret is all zero');
   const scan = await new AxeBuilder({ page }).include('#hybrid')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);

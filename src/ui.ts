@@ -1089,7 +1089,7 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 			<div>
 				<p class="section-kicker">Section · 5</p>
 				<h2 id="kem-heading">The mechanic shift: KEM vs DH</h2>
-				<p class="panel-copy">DH and ECDH have <em>both</em> sides exponentiate to a shared value. A KEM has Bob <em>encapsulate</em> a fresh secret to Alice’s public key, and Alice <em>decapsulates</em>. Different shape, same end state.</p>
+				<p class="panel-copy">In DH and ECDH, both sides combine a private value with the other side’s public share. In this KEM, Bob uses Alice’s public key to produce a shared secret and a ciphertext. Alice decapsulates the ciphertext to derive the matching secret.</p>
 			</div>
 		</div>
 		${threatBadges(['passive', 'quantum'], ['active'])}
@@ -1100,11 +1100,11 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 		<div class="reuse-grid">
 			<div class="panel-card">
 				<h3>DH / ECDH</h3>
-				<p class="panel-copy">Symmetric exponentiation. Alice and Bob each have a secret exponent; both derive the shared value by exponentiating the other’s public output.</p>
+				<p class="panel-copy">Each side combines its secret with the other side’s public share using modular exponentiation for DH or scalar multiplication for ECDH.</p>
 			</div>
 			<div class="panel-card">
 				<h3>ML-KEM (FIPS 203)</h3>
-				<p class="panel-copy">Asymmetric encapsulation. Bob generates a fresh secret, encrypts it to Alice’s public key, and ships the ciphertext. Alice decapsulates to recover the same secret.</p>
+				<p class="panel-copy">Bob encapsulates to Alice’s public key and sends the resulting ciphertext. ML-KEM encrypts internal randomness and derives the shared key from that randomness and a hash of Alice’s encapsulation key. See <a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=42">FIPS 203, Algorithm 17</a>.</p>
 			</div>
 		</div>
 		<div class="kx-actions">
@@ -1219,9 +1219,11 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
         TLS feeds the result into its key schedule and binds traffic keys to the handshake transcript.
         See <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-4.3">RFC 10024 § 4.3</a>.
         <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-6">Section 6</a> relies on the TLS transcript in its security analysis. The confidentiality hedge applies under those protocol assumptions. Peer authentication is a separate check.</p>
+      <p>ML-KEM comes first for X25519MLKEM768. The two SecP hybrid groups place ECDHE first, as specified in <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-4.3">RFC 10024 §§ 4.1–4.3</a>.</p>
       <p>The two key-share payloads include 2,272 extra bytes from ML-KEM-768 compared with
         X25519 alone. The client sends 1,184 + 32 = 1,216 bytes and the server sends
         1,088 + 32 = 1,120 bytes. These counts exclude TLS framing and other handshake fields.</p>
+      <p>The calculator uses locally generated KEM keys and a toy DH value. In TLS, the server checks the client’s ML-KEM encapsulation key, the client checks the ML-KEM ciphertext length, and both peers abort if their X25519 shared secret is all zero.</p>
     </details>
 	`;
 

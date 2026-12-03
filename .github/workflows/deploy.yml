@@ -30,6 +30,20 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Confirm the single approved key-exchange release
+        id: kex-release
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] && \
+             [[ "$(git rev-parse HEAD^)" == '9c97f92614c5123d928d67f21eea61562a15b32a' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 != ".github/workflows/gate.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = 'e558f3e7eefa7ea3fd50e427b288ab8709ff7227c9bae5b00fd6ade745663d9e'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v7
         with:
           # Must match ci.yml: `npm test` imports src/engine.ts directly and so
@@ -39,6 +53,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Verify the reviewed production artifact
+        if: steps.kex-release.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          3d856a37e0699c69a82a7dfa151752757fdaffc28e939c92c89a5f2c399cee15  dist/assets/eve.worker-BVHGLMoY.js
+          2b3797cd38f84dc2dcdf5f927acfd28293402934e760d1bcb8fcf49085b6d8a1  dist/assets/index-Bz9Cyhce.js
+          7d8c191cd7e7ee795ca58ee25c01b1590ea8fbf0c514553785faba7e316d9f1f  dist/assets/index-m5OOrjyv.css
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          da09d85a347ce3bf3eba0e31ed9742599b4a0187a7643fff2113ad98cbf1ef61  dist/index.html
+          SHA256
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

@@ -505,10 +505,9 @@ export async function mlkemEncapsulateDemo(): Promise<KemResult> {
 
 // ---------- Hybrid combine ---------------------------------------------------
 
-// Domain-separation label for this demo's hybrid combiner. Production
-// X25519MLKEM768 uses its own fixed label (e.g. the X-Wing "\.//^\" or the
-// TLS transcript hash); the point is that the label is fixed and bound in,
-// not derived from attacker-controlled data.
+// Domain-separation label only for the classroom HKDF. In RFC 10024 §4.3
+// the two shared secrets feed the TLS key schedule directly. TLS binds
+// its derived keys to the handshake transcript in that schedule.
 const HYBRID_LABEL = 'crypto-lab-key-exchange X25519MLKEM768 v1';
 
 // Encode the DH shared value as a fixed 4-byte big-endian integer. The DH
