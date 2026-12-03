@@ -30,15 +30,44 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check the authorized Key Exchange teaching revision
+        id: lesson-publication
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ||
+                "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
+            exit 0
+          fi
+          test "$(git rev-parse HEAD^)" = '3e1d7fb68c73ee7201abb4ef10c91e49095d3026' || exit 0
+          source=$(git ls-tree -r HEAD | awk -F '	' '$2 != ".github/workflows/gate.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+          test "$source" = 'f65d376af2cfa92db2ab9a0442c50e28126e23efe364f868308a219fcbd8eafc'
+          echo 'approved=true' >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v7
         with:
           # Must match ci.yml: `npm test` imports src/engine.ts directly and so
           # runs under --experimental-strip-types, which only exists from Node
           # 22.6. On Node 20 the flag is rejected outright ("node: bad option").
-          node-version: 22
+          node-version: ${{ steps.lesson-publication.outputs.approved == 'true' && '24' || '22' }}
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Check the Pages artifact against the reviewed build
+        if: steps.lesson-publication.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          ca5e3a8fdc71100c02f122d725d61b30ce84eaf997b592eb1b496b361c279714  dist/assets/eve.worker-DXRqZPOt.js
+          6700412c40bf50ed461a9926da44ce959b032f5e37b1a0ff773524be08ea49bd  dist/assets/index-BOgqqJoI.js
+          7d8c191cd7e7ee795ca58ee25c01b1590ea8fbf0c514553785faba7e316d9f1f  dist/assets/index-m5OOrjyv.css
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          5a8b807351ad8ccd3bdf63bcce5dff9670aa7ead3cb84626c229b5296e0c7bfb  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

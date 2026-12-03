@@ -819,16 +819,16 @@ function renderEcdhPlayground(): HTMLElement {
 		<div class="kx-inputs" role="group" aria-label="ECDH inputs">
 			<label>
 				<span>Alice scalar <code>a</code></span>
-				<input type="number" id="ec-a" min="1" max="${c.n - 1}" value="3" />
+				<input type="number" id="ec-a" required min="1" max="${c.n - 1}" value="3" />
 			</label>
 			<label>
 				<span>Bob scalar <code>b</code></span>
-				<input type="number" id="ec-b" min="1" max="${c.n - 1}" value="9" />
+				<input type="number" id="ec-b" required min="1" max="${c.n - 1}" value="9" />
 			</label>
 		</div>
 		<div class="ec-walk-controls">
 			<button id="ec-walk" class="tab-button" type="button">▶ Walk a·G one hop at a time</button>
-			<p class="ec-walk-hint" id="ec-walk-hint">Scalar multiplication <code>a·G</code> means adding <code>G</code> to itself <code>a</code> times: <code>G → 2G → 3G → …</code>. Watch the hops jump around the group — that unpredictable walk is what makes the discrete-log inversion hard.</p>
+			<p class="ec-walk-hint" id="ec-walk-hint">Scalar multiplication <code>a·G</code> means adding <code>G</code> to itself <code>a</code> times: <code>G → 2G → 3G → …</code>. Each hop follows the same rule. The elliptic-curve discrete logarithm asks the reverse question: given <code>G</code> and <code>A = a·G</code>, which scalar <code>a</code> gives <code>A</code>?</p>
 		</div>
 		<div class="ec-grid">
 			<div id="ec-output" class="kx-output" aria-live="polite"></div>
@@ -868,7 +868,7 @@ function renderEcdhPlayground(): HTMLElement {
 	const walkBtn = section.querySelector<HTMLButtonElement>('#ec-walk')!;
 	const walkStep = section.querySelector<HTMLElement>('#ec-walk-step')!;
 
-	// Cancellation token so restarting or re-running clears a walk in flight.
+	// Cancel pending hops and reset the control when the inputs change.
 	let walkTimer: number | null = null;
 
 	function cancelWalk(): void {
@@ -876,12 +876,17 @@ function renderEcdhPlayground(): HTMLElement {
 			window.clearTimeout(walkTimer);
 			walkTimer = null;
 		}
+		walkBtn.disabled = false;
+		walkBtn.removeAttribute('aria-busy');
+	}
+
+	function readScalars(): [number, number] | null {
+		if (!aInput.validity.valid || !bInput.validity.valid) return null;
+		return [aInput.valueAsNumber, bInput.valueAsNumber];
 	}
 
 	// Build the sequence of partial points 1·G, 2·G, …, a·G by iterated
 	// addition (P_{k+1} = P_k + G) — the definition of scalar multiplication.
-	// This is the exact walk that makes ECDLP hard: each hop lands on a
-	// point that looks unrelated to the last.
 	function scalarWalk(a: number): ECPoint[] {
 		const seq: ECPoint[] = [];
 		let acc: ECPoint = INFINITY;
@@ -895,17 +900,24 @@ function renderEcdhPlayground(): HTMLElement {
 	function rerun(): void {
 		cancelWalk();
 		walkStep.textContent = '';
-		const a = clampInt(aInput.value, 1, c.n - 1, 3);
-		const b = clampInt(bInput.value, 1, c.n - 1, 9);
-		const r = ecdh(c, a, b);
+		const scalars = readScalars();
+		plot.hidden = scalars === null;
+		if (scalars === null) {
+			walkBtn.disabled = true;
+			plot.replaceChildren();
+			output.textContent = `Enter whole-number scalars from 1 to ${c.n - 1} to compute the shared point.`;
+			return;
+		}
+		const r = ecdh(c, ...scalars);
 		output.innerHTML = renderEcdhResult(r);
 		plot.innerHTML = renderCurvePlot(c, r);
 	}
 
 	function runWalk(): void {
+		const scalars = readScalars();
+		if (scalars === null) return;
 		cancelWalk();
-		const a = clampInt(aInput.value, 1, c.n - 1, 3);
-		const b = clampInt(bInput.value, 1, c.n - 1, 9);
+		const [a, b] = scalars;
 		const r = ecdh(c, a, b);
 		const seq = scalarWalk(a);
 		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -919,14 +931,13 @@ function renderEcdhPlayground(): HTMLElement {
 			walkStep.textContent =
 				upto < a
 					? `Hop ${upto} of ${a}:  ${upto}·G = ${pointToString(pt)}`
-					: `Arrived: ${a}·G = A = ${pointToString(pt)}. From G you could not have guessed a = ${a} from where you landed — that is ECDLP.`;
+					: `Arrived: ${a}·G = A = ${pointToString(pt)}. This walk computed A from a and G.`;
 		};
 
 		if (reduced) {
 			// No animation: draw the full path at once, still numbered.
 			stepTo(a);
-			walkBtn.disabled = false;
-			walkBtn.removeAttribute('aria-busy');
+			cancelWalk();
 			return;
 		}
 
@@ -934,9 +945,7 @@ function renderEcdhPlayground(): HTMLElement {
 		const tick = (): void => {
 			stepTo(i);
 			if (i >= a) {
-				walkBtn.disabled = false;
-				walkBtn.removeAttribute('aria-busy');
-				walkTimer = null;
+				cancelWalk();
 				return;
 			}
 			i++;

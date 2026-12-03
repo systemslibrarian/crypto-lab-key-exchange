@@ -1,0 +1,46 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+test('editing a scalar cancels the ECDH walk and makes it available again', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await page.goto('./');
+  const lesson = page.locator('#ecdh');
+  const walk = lesson.getByRole('button', { name: 'Walk a·G one hop at a time' });
+  const status = lesson.locator('#ec-walk-step');
+  const alice = lesson.locator('#ec-a');
+  const bob = lesson.locator('#ec-b');
+  const result = lesson.locator('#ec-output');
+  await alice.fill('8');
+  await bob.fill('3');
+  await walk.click();
+  await expect(walk).toBeDisabled();
+  await expect(status).toContainText('Hop 1 of 8');
+  await alice.fill('4');
+  await expect(walk).toBeEnabled();
+  await expect(walk).not.toHaveAttribute('aria-busy', 'true');
+  await expect(status).toBeEmpty();
+  await page.clock.fastForward(10_000);
+  await expect(status).toBeEmpty();
+  await expect(result.locator('strong').filter({ hasText: '(0, 11)' })).toHaveCount(2);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await walk.click();
+  await expect(status).toContainText('4·G = A = (3, 1)');
+  await expect(walk).toBeEnabled();
+
+  await alice.fill('0');
+  await expect(result).toContainText('Enter whole-number scalars from 1 to 18');
+  await expect(result.getByText('a·B = b·A')).toHaveCount(0);
+  await expect(walk).toBeDisabled();
+  await expect(lesson.locator('#ec-plot')).toBeHidden();
+  await expect(status).toBeEmpty();
+
+  await alice.fill('4');
+  await expect(walk).toBeEnabled();
+  await expect(lesson.locator('#ec-plot')).toBeVisible();
+  const accessibility = await new AxeBuilder({ page }).include('#ecdh')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
