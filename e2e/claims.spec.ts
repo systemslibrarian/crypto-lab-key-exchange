@@ -19,6 +19,25 @@ async function solveBob(page: Page): Promise<void> {
   await expect(page.locator('#puzzle-agreement[data-verdict="puzzle-agreement"]')).toBeVisible();
 }
 
+test('ECDH separates the field, encoded sizes and shared point', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('.');
+  const section = page.locator('#ecdh');
+  const output = section.locator('#ec-output');
+  await expect(section).toContainText('5-bit field with 19 points including infinity');
+  await expect(section).toContainText('Order of the base-point subgroup');
+  await expect(output).toContainText('255-bit prime');
+  await section.locator('#ec-a').fill('2');
+  await section.locator('#ec-b').fill('3');
+  await expect(output.locator('.kx-side p').filter({ hasText: 'shared =' }).locator('strong')).toHaveText(['(16, 13)', '(16, 13)']);
+  await expect(output).toContainText('a·B = b·A');
+  const scan = await new AxeBuilder({ page })
+    .include('#ecdh')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('noble AES agrees with WebCrypto AES-CBC first blocks for random keys', async ({ page }) => {
   await boot(page);
   const comparisons = await page.evaluate(async () => {

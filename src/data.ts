@@ -39,7 +39,7 @@ export const GENERATIONS: Generation[] = [
 		year: 1985,
 		name: 'ECDH (Elliptic-curve Diffie–Hellman)',
 		mechanic:
-			'Replace Z_p* with the additive group of points on an elliptic curve. Scalar multiplication k·G is the new exponentiation; the symmetric-key derivation is otherwise identical to DH.',
+			'Replace Z_p* with the additive group of points on an elliptic curve. Each side scales the other side’s public point to obtain a shared value. The group defines the shared value’s encoding, and the surrounding protocol defines how keys are derived from it.',
 		hardProblem:
 			'Elliptic-curve discrete logarithm (ECDLP): given P and k·P on a curve, find k. No sub-exponential algorithm is known classically.',
 		keySize:

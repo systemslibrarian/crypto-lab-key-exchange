@@ -810,7 +810,7 @@ function renderEcdhPlayground(): HTMLElement {
 			</div>
 		</div>
 		${threatBadges(['passive'], ['active', 'quantum'])}
-		${toyBanner('y² = x³ + 2x + 2 (mod 17) is a 4-bit teaching curve with 19 points. Production ECDH uses Curve25519 (256-bit prime, ~2²⁵² points).')}
+		${toyBanner('y² = x³ + 2x + 2 (mod 17) is a teaching curve over a 5-bit field with 19 points including infinity. Production choices include P-256 and X25519. The shared point here illustrates agreement; a real protocol derives keys from its group’s encoded shared value.')}
 		<p class="kx-curve">
 			<span class="kx-curve-part">Curve: <code>y² = x³ + ${c.a}x + ${c.b} (mod ${c.p})</code></span>
 			<span class="kx-curve-part">generator <code>G = ${pointToString(c.G)}</code></span>
@@ -852,9 +852,9 @@ function renderEcdhPlayground(): HTMLElement {
 					<tr><td>Prime <code>p</code></td><td class="mono-cell">17</td><td class="mono-cell">2²⁵⁵ − 19</td></tr>
 					<tr><td>Curve equation</td><td class="mono-cell">y² = x³ + 2x + 2</td><td class="mono-cell">y² = x³ + 486662 x² + x (Montgomery)</td></tr>
 					<tr><td>Generator</td><td class="mono-cell">(5, 1)</td><td class="mono-cell">u = 9 (Montgomery x-coord)</td></tr>
-					<tr><td>Group order <code>n</code></td><td class="mono-cell">19 = 18 points + ∞</td><td class="mono-cell">≈ 2²⁵²</td></tr>
+					<tr><td>Order of the base-point subgroup</td><td class="mono-cell">19 = 18 points + ∞</td><td class="mono-cell">≈ 2²⁵² (curve cofactor 8)</td></tr>
 					<tr><td>Bits of classical security</td><td class="mono-cell">≈ 2 (broken instantly)</td><td class="mono-cell">≈ 128 (production target)</td></tr>
-					<tr><td>Public key size</td><td class="mono-cell">1 byte</td><td class="mono-cell">32 bytes</td></tr>
+					<tr><td>Public key encoding</td><td class="mono-cell">Point displayed as coordinates</td><td class="mono-cell">32 bytes in X25519</td></tr>
 					<tr><td>Year / author</td><td class="mono-cell">teaching only</td><td class="mono-cell">2006, D. J. Bernstein</td></tr>
 				</tbody>
 			</table>
@@ -1068,7 +1068,7 @@ function renderEcdhResult(r: EcdhResult): string {
 			</div>
 		</div>
 		<p class="kx-status">${status}</p>
-		<p class="kx-footnote">Same DH idea, on a curve. Curve25519 uses the same scalar-mul-on-a-curve mechanic with a 256-bit prime, getting roughly 128 bits of classical security with 32-byte keys.</p>
+		<p class="kx-footnote">X25519 uses scalar multiplication on Curve25519 with the 255-bit prime 2²⁵⁵ − 19. It uses 32-byte public-key encodings and targets roughly 128 bits of classical security.</p>
 	`;
 }
 
