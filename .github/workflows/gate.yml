@@ -24,22 +24,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-
-      - name: Check the authorized Key Exchange teaching revision
-        id: lesson-publication
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ||
-                "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
-            exit 0
-          fi
-          test "$(git rev-parse HEAD^)" = '3e1d7fb68c73ee7201abb4ef10c91e49095d3026' || exit 0
-          source=$(git ls-tree -r HEAD | awk -F '	' '$2 != ".github/workflows/gate.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-          test "$source" = 'f65d376af2cfa92db2ab9a0442c50e28126e23efe364f868308a219fcbd8eafc'
-          echo 'approved=true' >> "$GITHUB_OUTPUT"
-
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -65,7 +49,7 @@ jobs:
           fi
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ steps.lesson-publication.outputs.approved == 'true' && '24' || '22' }}
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -75,7 +59,6 @@ jobs:
         run: npm run build
 
       - name: Engine unit tests
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm test
 
       # Headless browser checks need a real Chromium and a running
@@ -85,11 +68,9 @@ jobs:
         run: node scripts/browser-deps.mjs
 
       - name: Install browser
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npx --no-install playwright install --with-deps chromium
 
       - name: Boot preview server
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: |
           npx vite preview --port 4659 --strictPort &
           echo $! > preview.pid
@@ -104,11 +85,9 @@ jobs:
           exit 1
 
       - name: Smoke test (Playwright, 3 viewports)
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm run smoke
 
       - name: Accessibility audit (axe-core, WCAG 2.1 A/AA)
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm run axe
 
       # Stop the shared preview BEFORE Playwright, which brings its own on the
@@ -122,7 +101,6 @@ jobs:
       # still held, kill whatever is listening on it -- by port, never by name
       # pattern, which on a shared machine would take out sibling runs.
       - name: Stop preview before Playwright starts its own
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: |
           if [ -f preview.pid ]; then
             kill "$(cat preview.pid)" 2>/dev/null || true
@@ -143,12 +121,11 @@ jobs:
       # Playwright suite in ./e2e: the WCAG gate plus the MitM relay exhibit's
       # computed-outcome assertions. It boots its own preview on port 4659.
       - name: Browser exhibit + WCAG suite (Playwright)
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm run test:a11y
 
       # Safety net for the paths that exit before the step above.
       - name: Stop preview
-        if: always() && steps.lesson-publication.outputs.approved != 'true'
+        if: always()
         run: |
           if [ -f preview.pid ]; then
             kill "$(cat preview.pid)" || true
@@ -157,21 +134,4 @@ jobs:
 
       # Run after removing preview.pid: mutations require committed clean source.
       - name: Merkle behavioural mutation gate
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm run test:mutations
-
-
-      - name: Verify classroom ECDH arithmetic and the exact build
-        if: steps.lesson-publication.outputs.approved == 'true'
-        run: |
-          set -euo pipefail
-          node --experimental-strip-types --no-warnings --test --test-name-pattern='^(isOnCurve|ecAdd|ecMul|ecdh|pointToString):' scripts/engine.test.mjs
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          ca5e3a8fdc71100c02f122d725d61b30ce84eaf997b592eb1b496b361c279714  dist/assets/eve.worker-DXRqZPOt.js
-          6700412c40bf50ed461a9926da44ce959b032f5e37b1a0ff773524be08ea49bd  dist/assets/index-BOgqqJoI.js
-          7d8c191cd7e7ee795ca58ee25c01b1590ea8fbf0c514553785faba7e316d9f1f  dist/assets/index-m5OOrjyv.css
-          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
-          5a8b807351ad8ccd3bdf63bcce5dff9670aa7ead3cb84626c229b5296e0c7bfb  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
