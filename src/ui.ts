@@ -1507,10 +1507,10 @@ function renderSizes(): HTMLElement {
 			<div>
 				<p class="section-kicker">Section · 7</p>
 				<h2 id="sizes-heading">Sizes across generations</h2>
-				<p class="panel-copy">Public-key sizes at the parameter sets each generation is actually deployed at. The post-quantum move multiplies the public key by about 37× over X25519 — which is exactly why production deployments hedge with hybrid rather than just dropping ML-KEM in alone.</p>
+				<p class="panel-copy">Compare the bytes in selected public values and the TLS hybrid client share. The ML-KEM-768 encapsulation key is 37 times the size of an X25519 share. The hybrid also sends an X25519 share to retain a classical component alongside ML-KEM.</p>
 			</div>
 		</div>
-		<ul class="size-list" aria-label="Public-key byte sizes per generation">${rows}</ul>
+		<ul class="size-list" aria-label="Byte sizes of selected public values and the hybrid client share">${rows}</ul>
 	`;
 	return section;
 }

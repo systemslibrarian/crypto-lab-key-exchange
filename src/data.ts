@@ -43,7 +43,7 @@ export const GENERATIONS: Generation[] = [
 		hardProblem:
 			'Elliptic-curve discrete logarithm (ECDLP): given P and k·P on a curve, find k. No sub-exponential algorithm is known classically.',
 		keySize:
-			'~256-bit curves match ~3072-bit classical DH security — a roughly 12× key-size reduction.',
+			'NIST’s 128-bit classical strength comparison pairs 256-bit elliptic-curve parameters with a 3072-bit finite-field modulus and 256-bit subgroup. Encoded share lengths depend on the protocol.',
 		drove:
 			'Mobile and embedded devices needed shorter keys and faster handshakes. ECC made TLS with forward secrecy practical on phones.',
 		threat:
@@ -104,16 +104,14 @@ export interface SizeEntry {
 	note: string;
 }
 
-// Public-key byte sizes per generation, at the parameter sets each is
-// actually deployed at. DH is at 2048-bit (~256 bytes). ECDH/X25519 is
-// 32 bytes (Curve25519). ML-KEM-768 is 1184 bytes (FIPS 203). Hybrid
-// X25519MLKEM768 sums the two halves.
+// Sizes of selected public values. For the hybrid, the chart shows the
+// TLS client share and gives the different server length in the note.
 export const SIZES: SizeEntry[] = [
 	{ id: 'dh', label: 'DH (2048-bit)', bytes: 256, note: 'p ≈ 2^2048; one big number per side.' },
 	{ id: 'ecdh', label: 'ECDH (P-256)', bytes: 65, note: 'TLS 1.3 uncompressed point: one prefix byte and two 32-byte coordinates. SEC 1 compressed form is 33 bytes.' },
 	{ id: 'x25519', label: 'X25519', bytes: 32, note: 'Hard-coded Curve25519, 32-byte u-coordinate.' },
 	{ id: 'mlkem', label: 'ML-KEM-768', bytes: 1184, note: 'Middle FIPS 203 parameter set; ciphertext is 1088 bytes.' },
-	{ id: 'hybrid', label: 'X25519MLKEM768', bytes: 1216, note: '32 + 1184. Production hybrid in TLS 1.3 today.' },
+	{ id: 'hybrid', label: 'X25519MLKEM768 client share', bytes: 1216, note: '1,184-byte encapsulation key + 32-byte X25519 share. The server sends a 1,088-byte ciphertext + 32-byte X25519 share = 1,120 bytes. TLS framing is excluded.' },
 ];
 
 export interface HistoryEvent {

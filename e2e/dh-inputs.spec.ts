@@ -45,9 +45,16 @@ test('invalid DH inputs retire arithmetic and the classical hybrid half', async 
   await expect(page.locator('.decision-details')).toContainText('does not establish constant-time execution');
   await page.locator('#gen-tab-x25519').click();
   await expect(page.locator('#generations')).toContainText('Actual timing and leakage depend on the implementation.');
+  await page.locator('#gen-tab-ecdh').click();
+  await expect(page.locator('#generations')).toContainText('Encoded share lengths depend on the protocol.');
+  const sizes = page.locator('#sizes');
+  await expect(sizes).toContainText('37 times the size of an X25519 share');
+  const hybridShare = sizes.getByRole('listitem').filter({ hasText: 'X25519MLKEM768 client share' });
+  await expect(hybridShare).toContainText('1,216 B');
+  await expect(hybridShare).toContainText('1,120 bytes');
 
   await page.evaluate(() => document.dispatchEvent(new Event('restore-original-randomness')));
-  const scan = await new AxeBuilder({ page }).include('#dh').include('#hybrid-output').include('.decision-details')
+  const scan = await new AxeBuilder({ page }).include('#dh').include('#hybrid-output').include('.decision-details').include('#sizes')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
 });
