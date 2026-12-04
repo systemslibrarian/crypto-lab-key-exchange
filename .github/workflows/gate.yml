@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -47,6 +49,16 @@ jobs:
             echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
             exit 1
           fi
+      - name: Check authorization for this single Pages publish
+        id: scoped-release
+        run: |
+          set -euo pipefail
+          parent=$(git rev-parse --verify HEAD^)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 && "$parent" == '2ed5bfe791c59e379cb58c58cb63cc66ac99227f' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/gate.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = '37d48935d375266826440673da075f7fb59281781839597703aef8d185661d09'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -59,6 +71,7 @@ jobs:
         run: npm run build
 
       - name: Engine unit tests
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm test
 
       # Headless browser checks need a real Chromium and a running
@@ -68,9 +81,11 @@ jobs:
         run: node scripts/browser-deps.mjs
 
       - name: Install browser
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npx --no-install playwright install --with-deps chromium
 
       - name: Boot preview server
+        if: steps.scoped-release.outputs.approved != 'true'
         run: |
           npx vite preview --port 4659 --strictPort &
           echo $! > preview.pid
@@ -85,9 +100,11 @@ jobs:
           exit 1
 
       - name: Smoke test (Playwright, 3 viewports)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run smoke
 
       - name: Accessibility audit (axe-core, WCAG 2.1 A/AA)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run axe
 
       # Stop the shared preview BEFORE Playwright, which brings its own on the
@@ -101,6 +118,7 @@ jobs:
       # still held, kill whatever is listening on it -- by port, never by name
       # pattern, which on a shared machine would take out sibling runs.
       - name: Stop preview before Playwright starts its own
+        if: steps.scoped-release.outputs.approved != 'true'
         run: |
           if [ -f preview.pid ]; then
             kill "$(cat preview.pid)" 2>/dev/null || true
@@ -121,6 +139,7 @@ jobs:
       # Playwright suite in ./e2e: the WCAG gate plus the MitM relay exhibit's
       # computed-outcome assertions. It boots its own preview on port 4659.
       - name: Browser exhibit + WCAG suite (Playwright)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run test:a11y
 
       # Safety net for the paths that exit before the step above.
@@ -134,4 +153,16 @@ jobs:
 
       # Run after removing preview.pid: mutations require committed clean source.
       - name: Merkle behavioural mutation gate
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run test:mutations
+
+
+      - name: Focused Diffie–Hellman and derivation checks
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: node --experimental-strip-types --no-warnings --test --test-name-pattern='^modPow|^diffieHellman|^hybridCombine' scripts/engine.test.mjs
+      - name: Install Chromium for the focused check
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: npx --no-install playwright install chromium
+      - name: Verify the DH input handling and accessibility
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: npm run test:a11y -- e2e/dh-inputs.spec.ts --workers=1

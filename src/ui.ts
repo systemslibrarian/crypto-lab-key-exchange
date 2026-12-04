@@ -401,7 +401,7 @@ function renderDhWhyMatch(r: DhResult): string {
 			</div>
 			<p class="dh-why-foot ${agreeReal ? 'scenario-status--valid' : 'scenario-status--invalid'}">
 				${agreeReal
-					? '✓ The shared secret is g^(a·b) — never sent on the wire, only computable by someone who knows a or b.'
+					? '✓ Both peers compute g^(a·b) without sending it. With these tiny parameters, an observer can also derive it from the public shares.'
 					: '✗ Inputs out of range for this identity — pick a, b in [1, p−1].'}
 			</p>
 		</div>
