@@ -30,6 +30,18 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Check authorization for this single Pages publish
+        id: scoped-release
+        run: |
+          set -euo pipefail
+          parent=$(git rev-parse --verify HEAD^)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 && "$parent" == '1d930e1dc91fd952daa10709bc88eb8cab2fac1b' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/gate.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = 'a403f7009561c6decc7a6d0ad6c83add3ab6cfcc6236878e3c0e26a2fcb49330'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v7
         with:
           # Must match ci.yml: `npm test` imports src/engine.ts directly and so
@@ -39,6 +51,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Verify every file in the reviewed Pages build
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          ca5e3a8fdc71100c02f122d725d61b30ce84eaf997b592eb1b496b361c279714  dist/assets/eve.worker-DXRqZPOt.js
+          fe96439fbcc42597c8c51982489c326363c6542051b1cddee4069fd3c6cf07cd  dist/assets/index-CT04MjD8.js
+          7d8c191cd7e7ee795ca58ee25c01b1590ea8fbf0c514553785faba7e316d9f1f  dist/assets/index-m5OOrjyv.css
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          9653340cabfde0cc24351586f8cce31e600994dd61e44f67d7a4600b6e5a4cd8  dist/index.html
+          SHA256
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

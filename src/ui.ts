@@ -244,7 +244,7 @@ function renderGenerationDetail(g: Generation): string {
 
 // ---------- 3. DH playground -------------------------------------------------
 
-function renderDhPlayground(): HTMLElement {
+function renderDhPlayground(): { section: HTMLElement; sharedSecret: () => number | null } {
 	const section = el('section', 'lab-section');
 	section.id = 'dh';
 	section.setAttribute('aria-labelledby', 'dh-heading');
@@ -254,10 +254,10 @@ function renderDhPlayground(): HTMLElement {
 			<div>
 				<p class="section-kicker">Section · 2</p>
 				<h2 id="dh-heading">Live Diffie–Hellman</h2>
-				<p class="panel-copy">Pick a small prime <code>p</code>, a generator <code>g</code>, and Alice’s and Bob’s secret exponents. Every step of the arithmetic is shown — and the discrete-log attack actually runs.</p>
+				<p class="panel-copy">Pick a small prime <code>p</code>, a multiplicative-group base <code>g</code>, and Alice’s and Bob’s secret exponents. The powers of <code>g</code> stay in the subgroup it generates. Agreement demonstrates the algebra. It does not establish security for these classroom inputs.</p>
 			</div>
 		</div>
-		${threatBadges(['passive'], ['active', 'quantum'])}
+		${threatBadges([], ['passive', 'active', 'quantum'])}
 		${toyBanner('Real DH uses 2048–4096-bit primes; this demo uses ≤ 4-digit primes so the math fits on screen and the break runs in milliseconds.')}
 		<div class="kx-inputs" role="group" aria-label="Diffie–Hellman inputs">
 			<label>
@@ -265,7 +265,7 @@ function renderDhPlayground(): HTMLElement {
 				<input type="number" id="dh-p" min="3" max="9973" value="23" />
 			</label>
 			<label>
-				<span>Generator <code>g</code></span>
+				<span>Base <code>g</code></span>
 				<input type="number" id="dh-g" min="2" value="5" />
 			</label>
 			<label>
@@ -292,29 +292,46 @@ function renderDhPlayground(): HTMLElement {
 	const attackBtn = section.querySelector<HTMLButtonElement>('#dh-attack')!;
 	const attackOut = section.querySelector<HTMLElement>('#dh-attack-output')!;
 
-	function read(): { p: number; g: number; a: number; b: number } {
-		const p = clampInt(pInput.value, 3, 9973, 23);
-		const g = clampInt(gInput.value, 2, p - 1, 5);
-		const a = clampInt(aInput.value, 1, p - 1, 6);
-		const b = clampInt(bInput.value, 1, p - 1, 15);
-		return { p, g, a, b };
+	let result: DhResult | null = null;
+
+	function read(): DhResult | string {
+		const p = pInput.valueAsNumber;
+		if (!Number.isInteger(p) || p < 3 || p > 9973) {
+			return 'Enter a whole-number prime p from 3 to 9,973.';
+		}
+		for (let divisor = 2; divisor * divisor <= p; divisor++) {
+			if (p % divisor === 0) return `${p} is composite. Enter a prime p.`;
+		}
+		const g = gInput.valueAsNumber;
+		if (!Number.isInteger(g) || g < 2 || g >= p) {
+			return 'Enter a whole-number base g from 2 to p−1.';
+		}
+		const a = aInput.valueAsNumber;
+		const b = bInput.valueAsNumber;
+		if (![a, b].every(exponent => Number.isInteger(exponent) && exponent >= 1 && exponent < p)) {
+			return 'Enter whole-number secret exponents from 1 to p−1.';
+		}
+		return diffieHellman(p, g, a, b);
 	}
 
 	function rerun(): void {
-		const { p, g, a, b } = read();
-		const r = diffieHellman(p, g, a, b);
-		output.innerHTML = renderDhResult(r);
-		attackOut.innerHTML = '';
-		// Let the hybrid section refresh its classical-half provenance chip
-		// (and re-derive the session key) when the DH secret changes here.
+		const next = read();
+		result = typeof next === 'string' ? null : next;
+		if (typeof next === 'string') {
+			output.textContent = next;
+		} else {
+			output.innerHTML = renderDhResult(next);
+		}
+		attackBtn.disabled = result === null;
+		attackOut.replaceChildren();
 		window.dispatchEvent(new CustomEvent('kx-state-changed'));
 	}
 
 	[pInput, gInput, aInput, bInput].forEach((i) => i.addEventListener('input', rerun));
 
 	attackBtn.addEventListener('click', () => {
-		const { p, g, a, b } = read();
-		const A = diffieHellman(p, g, a, b).A;
+		if (!result) return;
+		const { p, g, a, A } = result;
 		const recovered = discreteLogAttack(g, A, p);
 		// Re-run with a counter so we can show how many operations the
 		// brute force actually took.
@@ -327,7 +344,7 @@ function renderDhPlayground(): HTMLElement {
 	});
 
 	rerun();
-	return section;
+	return { section, sharedSecret: () => result?.sharedFromAlice ?? null };
 }
 
 function renderDhResult(r: DhResult): string {
@@ -1084,7 +1101,6 @@ function renderEcdhResult(r: EcdhResult): string {
 // ---------- 5. ML-KEM encapsulation (real FIPS 203) --------------------------
 
 interface SharedSecrets {
-	dh: number;
 	kem: string;
 }
 
@@ -1184,7 +1200,7 @@ function shortHex(hex: string): string {
 
 // ---------- 6. Hybrid combine ------------------------------------------------
 
-function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLElement {
+function renderHybridSection(state: SharedSecrets, getDh: () => number | null): HTMLElement {
 	const section = el('section', 'lab-section');
 	section.id = 'hybrid';
 	section.setAttribute('aria-labelledby', 'hybrid-heading');
@@ -1242,12 +1258,24 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 	const kemChip = section.querySelector<HTMLElement>('#hybrid-kem-chip')!;
 	const outChip = section.querySelector<HTMLElement>('#hybrid-out-chip')!;
 
+	let generation = 0;
 	async function run(): Promise<void> {
+		const request = ++generation;
+		const dh = getDh();
 		btn.disabled = true;
+		output.replaceChildren();
+		outChip.textContent = '—';
+		outChip.classList.remove('hybrid-half-val--set');
 		btn.setAttribute('aria-busy', 'true');
 		output.setAttribute('aria-busy', 'true');
 		try {
-			const dh = getDh();
+			if (dh === null) {
+				dhChip.textContent = 'waiting for valid DH inputs';
+				dhChip.classList.remove('hybrid-half-val--set');
+				outChip.textContent = 'waiting for DH half';
+				output.innerHTML = '<p class="scenario-status--pending">Correct the <a href="#dh" class="hybrid-jump-link">Diffie–Hellman inputs</a> before deriving a combined output.</p>';
+				return;
+			}
 			const kem = state.kem;
 			// Keep the provenance chips live so it is obvious the two inputs are
 			// pulled from other sections — and which one is still missing.
@@ -1263,7 +1291,9 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 			}
 			kemChip.textContent = shortHex(kem);
 			kemChip.classList.add('hybrid-half-val--set');
+			outChip.textContent = 'deriving output';
 			const session = await hybridCombine(dh, kem);
+			if (request !== generation) return;
 			outChip.textContent = shortHex(session);
 			outChip.classList.add('hybrid-half-val--set');
 			output.innerHTML = `
@@ -1279,11 +1309,15 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number): HTMLEle
 				<p class="kx-footnote">The calculator puts the 32-byte ML-KEM secret first and encodes the toy DH value as four big-endian bytes. HKDF-SHA256 uses an empty salt and a fixed label to derive the 32-byte result.</p>
 			`;
 		} catch (err) {
+			if (request !== generation) return;
+			outChip.textContent = 'derivation failed';
 			output.innerHTML = `<p class="scenario-status--invalid">Combine failed: ${(err as Error).message}</p>`;
 		} finally {
-			btn.disabled = false;
-			btn.removeAttribute('aria-busy');
-			output.removeAttribute('aria-busy');
+			if (request === generation) {
+				btn.disabled = dh === null;
+				btn.removeAttribute('aria-busy');
+				output.removeAttribute('aria-busy');
+			}
 		}
 	}
 
@@ -2368,7 +2402,7 @@ function renderFooter(): HTMLElement {
 // ---------- mountApp ---------------------------------------------------------
 
 export function mountApp(root: HTMLDivElement): void {
-	const state: SharedSecrets = { dh: 0, kem: '' };
+	const state: SharedSecrets = { kem: '' };
 
 	const shell = el('div', 'page-shell');
 	shell.id = 'playground-heading';
@@ -2379,22 +2413,12 @@ export function mountApp(root: HTMLDivElement): void {
 	shell.appendChild(renderDecisionCard());
 	shell.appendChild(renderTimeline());
 	shell.appendChild(renderPuzzles());
-	const dhSection = renderDhPlayground();
-	shell.appendChild(dhSection);
+	const dh = renderDhPlayground();
+	shell.appendChild(dh.section);
 	shell.appendChild(renderMitm());
 	shell.appendChild(renderEcdhPlayground());
 	shell.appendChild(renderKemSection(state));
-	shell.appendChild(
-		renderHybridSection(state, () => {
-			const p = clampInt((dhSection.querySelector('#dh-p') as HTMLInputElement).value, 3, 9973, 23);
-			const g = clampInt((dhSection.querySelector('#dh-g') as HTMLInputElement).value, 2, p - 1, 5);
-			const a = clampInt((dhSection.querySelector('#dh-a') as HTMLInputElement).value, 1, p - 1, 6);
-			const b = clampInt((dhSection.querySelector('#dh-b') as HTMLInputElement).value, 1, p - 1, 15);
-			const r = diffieHellman(p, g, a, b);
-			state.dh = r.sharedFromAlice;
-			return r.sharedFromAlice;
-		}),
-	);
+	shell.appendChild(renderHybridSection(state, dh.sharedSecret));
 	shell.appendChild(renderCompare());
 	shell.appendChild(renderSizes());
 	shell.appendChild(renderHistory());

@@ -1,0 +1,48 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+test('invalid DH inputs retire arithmetic and the classical hybrid half', async ({ page }) => {
+  // This test exercises only the standalone DH controls. Stop the unrelated
+  // automatic KEM example before it can generate a key or compare ciphertexts.
+  await page.addInitScript(() => {
+    const original = Object.getOwnPropertyDescriptor(Crypto.prototype, 'getRandomValues')!;
+    document.addEventListener('restore-original-randomness', () => {
+      Object.defineProperty(Crypto.prototype, 'getRandomValues', original);
+    }, { once: true });
+    Object.defineProperty(Crypto.prototype, 'getRandomValues', {
+      configurable: true,
+      value() { throw new Error('KEM disabled for the DH inputs regression'); },
+    });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#dh');
+  const result = page.locator('#dh-output');
+  const chip = page.locator('#hybrid-dh-chip');
+  const p = page.locator('#dh-p');
+  const g = page.locator('#dh-g');
+  const a = page.locator('#dh-a');
+  await expect(result).toContainText('Both sides agree');
+  await expect(chip).toHaveText('2');
+  await p.fill('21');
+  await expect(result).toContainText('21 is composite');
+  await expect(result.getByText('Both sides agree')).toHaveCount(0);
+  await expect(page.locator('#dh-attack')).toBeDisabled();
+  await expect(chip).toHaveText('waiting for valid DH inputs');
+  await expect(page.locator('#hybrid-run')).toBeDisabled();
+  await p.fill('23');
+  await g.fill('23');
+  await expect(result).toContainText('base g from 2 to p−1');
+  await g.fill('5');
+  await a.fill('6.5');
+  await expect(result).toContainText('whole-number secret exponents');
+  await a.fill('');
+  await expect(chip).toHaveText('waiting for valid DH inputs');
+  await a.fill('7');
+  await expect(result).toContainText('Both sides agree');
+  await expect(chip).toHaveText('15');
+  await expect(page.locator('#kem-output')).toContainText('KEM disabled for the DH inputs regression');
+  await page.evaluate(() => document.dispatchEvent(new Event('restore-original-randomness')));
+  const scan = await new AxeBuilder({ page }).include('#dh').include('#hybrid-output')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
