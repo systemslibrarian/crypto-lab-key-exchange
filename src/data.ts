@@ -55,7 +55,7 @@ export const GENERATIONS: Generation[] = [
 		year: 2006,
 		name: 'X25519',
 		mechanic:
-			'A specific Montgomery curve (Curve25519) with a constant-time scalar-multiplication ladder. Same group-theoretic story as ECDH; the engineering is what changed.',
+			'X25519 performs scalar multiplication on Curve25519. Its ladder uses the same sequence of field operations for every secret scalar. Actual timing and leakage depend on the implementation.',
 		hardProblem:
 			'ECDLP on Curve25519 — chosen with rigid, verifiable parameters to rule out the suspicion of back-door curves.',
 		keySize: '32-byte public keys, 32-byte shared secrets. Hard-coded; no agility, no parameter negotiation.',
@@ -154,7 +154,7 @@ export const HISTORY: HistoryEvent[] = [
 		year: 2006,
 		kind: 'invention',
 		title: 'Curve25519',
-		body: 'Daniel J. Bernstein publishes Curve25519: rigid parameters, constant-time scalar multiplication, designed for high-speed and side-channel-resistant ECDH.',
+		body: 'Daniel J. Bernstein publishes Curve25519 with explicit parameters and a ladder that supports efficient, side-channel-resistant implementations.',
 	},
 	{
 		year: 2013,

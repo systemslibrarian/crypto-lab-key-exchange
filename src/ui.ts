@@ -1361,7 +1361,7 @@ function renderDecisionCard(): HTMLElement {
 		<div class="decision-grid">
 			<div class="decision-row">
 				<p class="hero-metric-label">Classical-only environment</p>
-				<p class="panel-copy"><strong>Use X25519.</strong> TLS 1.3 names no default group — RFC 9846 § 9.1 (July 2026) requires secp256r1 (P-256) and says you SHOULD also support X25519. It is the default in libsodium and is used in SSH. Constant-time, 32-byte keys, no parameter selection.</p>
+				<p class="panel-copy"><strong>Use X25519.</strong> TLS 1.3 names no default group — RFC 9846 § 9.1 (July 2026) requires secp256r1 (P-256) and says you SHOULD also support X25519. It is the default in libsodium and is used in SSH. X25519 public keys are 32 bytes. The ladder has a fixed sequence of field operations. This browser lab does not establish constant-time execution. See <a href="https://www.rfc-editor.org/rfc/rfc7748.html#section-5.1">RFC 7748 §5.1</a>.</p>
 			</div>
 			<div class="decision-row">
 				<p class="hero-metric-label">Need post-quantum confidentiality</p>

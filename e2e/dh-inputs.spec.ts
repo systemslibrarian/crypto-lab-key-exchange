@@ -41,8 +41,13 @@ test('invalid DH inputs retire arithmetic and the classical hybrid half', async 
   await expect(result).toContainText('Both sides agree');
   await expect(chip).toHaveText('15');
   await expect(page.locator('#kem-output')).toContainText('KEM disabled for the DH inputs regression');
+  await page.getByText('Production decision card', { exact: false }).click();
+  await expect(page.locator('.decision-details')).toContainText('does not establish constant-time execution');
+  await page.locator('#gen-tab-x25519').click();
+  await expect(page.locator('#generations')).toContainText('Actual timing and leakage depend on the implementation.');
+
   await page.evaluate(() => document.dispatchEvent(new Event('restore-original-randomness')));
-  const scan = await new AxeBuilder({ page }).include('#dh').include('#hybrid-output')
+  const scan = await new AxeBuilder({ page }).include('#dh').include('#hybrid-output').include('.decision-details')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
 });
