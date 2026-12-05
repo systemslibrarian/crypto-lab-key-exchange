@@ -1267,6 +1267,10 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 	async function run(): Promise<void> {
 		const request = ++generation;
 		const dh = getDh();
+		const kem = state.kem;
+		// The KEM can finish or fail while the classical input is invalid.
+		kemChip.textContent = kem ? shortHex(kem) : 'no current result';
+		kemChip.classList.toggle('hybrid-half-val--set', Boolean(kem));
 		btn.disabled = true;
 		output.replaceChildren();
 		outChip.textContent = '—';
@@ -1281,21 +1285,14 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 				output.innerHTML = '<p class="scenario-status--pending">Correct the <a href="#dh" class="hybrid-jump-link">Diffie–Hellman inputs</a> before deriving a combined output.</p>';
 				return;
 			}
-			const kem = state.kem;
-			// Keep the provenance chips live so it is obvious the two inputs are
-			// pulled from other sections — and which one is still missing.
 			dhChip.textContent = String(dh);
 			dhChip.classList.add('hybrid-half-val--set');
 			if (!kem) {
-				kemChip.textContent = 'no current result';
-				kemChip.classList.remove('hybrid-half-val--set');
 				outChip.textContent = 'waiting for KEM half';
 				outChip.classList.remove('hybrid-half-val--set');
 				output.innerHTML = `<p class="scenario-status--pending">The classical half (dh = ${dh}) is ready from § 2. The post-quantum half needs a successful current result. <a href="#kem" class="hybrid-jump-link">Run or retry the KEM section</a> to derive a new combined output.</p>`;
 				return;
 			}
-			kemChip.textContent = shortHex(kem);
-			kemChip.classList.add('hybrid-half-val--set');
 			outChip.textContent = 'deriving output';
 			const session = await hybridCombine(dh, kem);
 			if (request !== generation) return;

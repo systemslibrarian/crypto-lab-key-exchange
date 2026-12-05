@@ -1,3 +1,4 @@
+import { hkdfSync } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -17,24 +18,43 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
   const kem = page.locator('#kem-output');
   const hybrid = page.locator('#hybrid-output');
   const chip = page.locator('#hybrid-out-chip');
+  const kemChip = page.locator('#hybrid-kem-chip');
+  const dhExponent = page.locator('#dh-a');
   const encapsulate = page.getByRole('button', { name: 'Run encapsulation' });
   await expect(kem).toContainText('secrets agree: ✓');
   await expect(hybrid).toContainText('Combiner output = HKDF-SHA256');
+  await dhExponent.fill('');
+  await expect(chip).toHaveText('waiting for DH half');
+  await expect(kemChip).toHaveClass(/hybrid-half-val--set/);
+
   await page.evaluate(() => document.dispatchEvent(new Event('test-randomness-failure')));
   await encapsulate.click();
   await expect(kem).toContainText('Encapsulation failed: Simulated classroom randomness error');
+  await expect(chip).toHaveText('waiting for DH half');
+  await expect(kemChip).toHaveText('no current result');
+  await expect(kemChip).not.toHaveClass(/hybrid-half-val--set/);
+  await dhExponent.fill('7');
   await expect(chip).toHaveText('waiting for KEM half');
-  await expect(page.locator('#hybrid-kem-chip')).toHaveText('no current result');
   await expect(hybrid).not.toContainText('Combiner output = HKDF-SHA256');
-  await page.locator('#dh-a').fill('7');
-  await expect(chip).toHaveText('waiting for KEM half');
 
+  await dhExponent.fill('');
   await page.evaluate(() => document.dispatchEvent(new Event('test-randomness-restored')));
   await encapsulate.click();
   await expect(encapsulate).toBeEnabled();
   await expect(kem).toContainText('secrets agree: ✓');
+  await expect(chip).toHaveText('waiting for DH half');
+  await expect(kemChip).toHaveClass(/hybrid-half-val--set/);
+  await dhExponent.fill('7');
   await expect(hybrid).toContainText('dh = 15');
   await expect(hybrid).toContainText('Combiner output = HKDF-SHA256');
+
+  const kemSecret = await kem.getByRole('button', { name: 'Copy secret to clipboard' }).last().getAttribute('data-copy');
+  expect(kemSecret).toMatch(/^[0-9a-f]{64}$/);
+  const dhBytes = Buffer.alloc(4);
+  dhBytes.writeUInt32BE(Number((5n ** (7n * 15n)) % 23n));
+  const inputs = Buffer.concat([Buffer.from(kemSecret!, 'hex'), dhBytes]);
+  const expected = Buffer.from(hkdfSync('sha256', inputs, '', 'crypto-lab-key-exchange X25519MLKEM768 v1', 32)).toString('hex');
+  await expect(hybrid.getByRole('button', { name: 'Copy educational combiner output to clipboard' })).toHaveAttribute('data-copy', expected);
   const { violations } = await new AxeBuilder({ page }).include('#kem-output').include('#hybrid-output')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(violations).toEqual([]);
