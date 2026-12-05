@@ -54,10 +54,8 @@ function clampInt(value: string, min: number, max: number, fallback: number): nu
 	return Math.min(max, Math.max(min, n));
 }
 
-// Inline copy-to-clipboard button.  Wraps any value in a small chip with a
-// "Copy" button that flips to "Copied" for ~1.4s on success.  Returns a
-// raw HTML string so it can be embedded inside the existing innerHTML
-// builders; wiring happens via the global delegate set up in mountApp.
+// Keep the control's label stable and report each copy result next to it.
+// The delegated handler also serves chips rendered with new calculations.
 function copyChip(value: string, label = 'Copy'): string {
 	// HTML-escape the value for the data-attribute and the visible chip.
 	const safe = value
@@ -65,7 +63,7 @@ function copyChip(value: string, label = 'Copy'): string {
 		.replace(/</g, '&lt;')
 		.replace(/>/g, '&gt;')
 		.replace(/"/g, '&quot;');
-	return `<button type="button" class="copy-chip" data-copy="${safe}" aria-label="Copy ${label} to clipboard">📋 ${label}</button>`;
+	return `<span class="copy-control"><button type="button" class="copy-chip" data-copy="${safe}" aria-label="Copy ${label} to clipboard">📋 ${label}</button><span class="copy-status" role="status"></span></span>`;
 }
 
 // Threat-model chip strip. Every interactive section gets an explicit
@@ -99,25 +97,38 @@ function toyBanner(detail: string): string {
 }
 
 function wireCopyButtons(root: HTMLElement): void {
+	const pending = new WeakSet<HTMLButtonElement>();
+	const timers = new WeakMap<HTMLButtonElement, number>();
+
 	root.addEventListener('click', async (e) => {
 		const target = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('.copy-chip');
-		if (!target) return;
-		const value = target.dataset.copy ?? '';
+		if (!target || pending.has(target)) return;
+		const status = target.parentElement?.querySelector<HTMLElement>('.copy-status');
+		if (!status) return;
+
+		pending.add(target);
+		window.clearTimeout(timers.get(target));
+		status.textContent = '';
+		target.classList.remove('copy-chip--ok');
+
+		let copied = false;
 		try {
-			await navigator.clipboard.writeText(value);
-			const original = target.innerHTML;
-			target.innerHTML = '✓ Copied';
-			target.classList.add('copy-chip--ok');
-			setTimeout(() => {
-				target.innerHTML = original;
-				target.classList.remove('copy-chip--ok');
-			}, 1400);
+			await navigator.clipboard.writeText(target.dataset.copy ?? '');
+			copied = true;
 		} catch {
-			target.innerHTML = '✗ Failed';
-			setTimeout(() => {
-				target.innerHTML = '📋 Copy';
-			}, 1400);
+			// Denied or unavailable clipboard access leaves the displayed value available.
+		} finally {
+			pending.delete(target);
 		}
+		if (!root.contains(target)) return;
+
+		status.textContent = copied ? 'Copied.' : 'Could not copy.';
+		target.classList.toggle('copy-chip--ok', copied);
+		timers.set(target, window.setTimeout(() => {
+			status.textContent = '';
+			target.classList.remove('copy-chip--ok');
+			timers.delete(target);
+		}, 1400));
 	});
 }
 

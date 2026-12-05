@@ -58,3 +58,44 @@ test('invalid DH inputs retire arithmetic and the classical hybrid half', async 
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
 });
+
+test('DH copy reports repeated success and denial with a stable keyboard control', async ({ page }) => {
+  await page.addInitScript(() => {
+    let writes = 0;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        async writeText(text: string) {
+          document.body.dataset.testCopy = text;
+          if (++writes === 3) throw new DOMException('Denied', 'NotAllowedError');
+        },
+      },
+    });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#dh');
+  const button = page.locator('#dh-output').getByRole('button', { name: 'Copy shared to clipboard' }).first();
+  const feedback = page.locator('#dh-output .copy-status').first();
+  const getInput = async (id: string) => BigInt(await page.locator(id).inputValue());
+  const p = await getInput('#dh-p');
+  const g = await getInput('#dh-g');
+  const a = await getInput('#dh-a');
+  const b = await getInput('#dh-b');
+  const expected = ((g ** b % p) ** a % p).toString();
+
+  await button.press('Enter');
+  await expect(feedback).toHaveText('Copied.');
+  await button.press('Enter');
+  await expect(feedback).toHaveText('Copied.');
+  await expect(page.locator('body')).toHaveAttribute('data-test-copy', expected);
+  await expect(button).toBeFocused();
+  await expect(button).toContainText('shared');
+  await expect(feedback).toBeEmpty();
+  await button.press('Enter');
+  await expect(feedback).toHaveText('Could not copy.');
+  await expect(feedback).toHaveAttribute('role', 'status');
+  await expect(button).toBeFocused();
+  const scan = await new AxeBuilder({ page }).include('#dh')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
