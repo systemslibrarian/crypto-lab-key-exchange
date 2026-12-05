@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           # Must match ci.yml: `npm test` imports src/engine.ts directly and so
@@ -39,6 +41,28 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Confirm the reviewed artifact scope
+        id: lesson-scope
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          test "$(git rev-parse HEAD^)" = '2749f5b5fcc74d056c7b4cd4fe31978cbf42b1e5'
+          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/gate.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+          test "$source" = '3ede1787115818d5a15a1ce4dd2866cb66c9091ce22f79f52d06bb6acf22e856'
+          echo 'approved=true' >> "$GITHUB_OUTPUT"
+      - name: Verify the exact artifact before upload
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          ca5e3a8fdc71100c02f122d725d61b30ce84eaf997b592eb1b496b361c279714  dist/assets/eve.worker-DXRqZPOt.js
+          d063b28435c6c7531cc90306cbf8cf0bf4b0bf2b6b4c170482b4088b06bfedbf  dist/assets/index-CbG7ursJ.js
+          7d8c191cd7e7ee795ca58ee25c01b1590ea8fbf0c514553785faba7e316d9f1f  dist/assets/index-m5OOrjyv.css
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          bbcab4768be51e1658a4556ee2e938f7c1a6247e7b4cab1b1540f020b9dd9c65  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

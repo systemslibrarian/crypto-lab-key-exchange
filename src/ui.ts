@@ -1145,13 +1145,18 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 		btn.disabled = true;
 		btn.setAttribute('aria-busy', 'true');
 		output.setAttribute('aria-busy', 'true');
+		state.kem = '';
+		output.textContent = 'Running a fresh encapsulation…';
+		window.dispatchEvent(new CustomEvent('kx-state-changed'));
 		try {
 			const r = await mlkemEncapsulateDemo();
-			state.kem = r.aliceSecret;
 			output.innerHTML = renderKemResult(r);
-			window.dispatchEvent(new CustomEvent('kx-state-changed'));
+			if (r.agree) {
+				state.kem = r.aliceSecret;
+				window.dispatchEvent(new CustomEvent('kx-state-changed'));
+			}
 		} catch (err) {
-			output.innerHTML = `<p class="scenario-status--invalid">Encapsulation failed: ${(err as Error).message}</p>`;
+			output.innerHTML = `<p class="scenario-status--invalid">Encapsulation failed: ${escapeText((err as Error).message)}</p>`;
 		} finally {
 			btn.disabled = false;
 			btn.removeAttribute('aria-busy');
@@ -1282,11 +1287,11 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 			dhChip.textContent = String(dh);
 			dhChip.classList.add('hybrid-half-val--set');
 			if (!kem) {
-				kemChip.textContent = 'not yet run';
+				kemChip.textContent = 'no current result';
 				kemChip.classList.remove('hybrid-half-val--set');
 				outChip.textContent = 'waiting for KEM half';
 				outChip.classList.remove('hybrid-half-val--set');
-				output.innerHTML = `<p class="scenario-status--pending">The classical half (dh = ${dh}) is ready from § 2. The post-quantum half is missing — <a href="#kem" class="hybrid-jump-link">run the KEM section</a> and this combine auto-fires the moment it exists.</p>`;
+				output.innerHTML = `<p class="scenario-status--pending">The classical half (dh = ${dh}) is ready from § 2. The post-quantum half needs a successful current result. <a href="#kem" class="hybrid-jump-link">Run or retry the KEM section</a> to derive a new combined output.</p>`;
 				return;
 			}
 			kemChip.textContent = shortHex(kem);
