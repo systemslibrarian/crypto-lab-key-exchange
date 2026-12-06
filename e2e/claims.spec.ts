@@ -334,6 +334,18 @@ test('real-scale exponent is recomputed from the displayed expected-half formula
 });
 
 
+test('the synthesis identifies X25519 as an ECDH function', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page);
+  const synthesis = page.getByRole('region', { name: 'If you remember three things' });
+  await expect(synthesis.getByRole('heading', { name: 'X25519 is a concrete elliptic-curve Diffie–Hellman function.' })).toBeVisible();
+  await expect(synthesis).toContainText('using Curve25519, including the byte encoding');
+  await expect(synthesis).toContainText('protocol authentication, and implementation');
+  const scan = await new AxeBuilder({ page }).include('.synthesis-list')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('hybrid teaching checks distinguish agreement, derivation and TLS', async ({ page }) => {
   await boot(page);
   const dh = page.locator('#dh-output');

@@ -356,7 +356,7 @@ export interface KeyMoment {
 export const WHY_IT_MATTERS: KeyMoment[] = [
 	{
 		title: 'The math kept moving, the *idea* did not',
-		body: 'DH, ECDH, and X25519 are the same protocol in three different groups. Each move bought shorter keys, faster handshakes, or cleaner engineering — never a different security story. ML-KEM is the first step that changed the mechanic itself.',
+		body: 'Finite-field DH and elliptic-curve DH share the same agreement idea. X25519 is a concrete way to perform elliptic-curve DH using Curve25519. Its input encoding and implementation requirements matter separately from the hardness of the underlying problem. ML-KEM uses encapsulation instead.',
 	},
 	{
 		title: 'Shor invalidates three generations in one move',

@@ -1427,8 +1427,8 @@ function renderSynthesis(): HTMLElement {
 		</div>
 		<ol class="synthesis-list">
 			<li>
-				<h3>DH, ECDH, and X25519 are the same idea in stronger groups.</h3>
-				<p class="panel-copy">All three rely on the discrete-log problem. Each move bought shorter keys, faster handshakes, or cleaner engineering — never a different security story. Shor’s algorithm breaks all three.</p>
+				<h3>X25519 is a concrete elliptic-curve Diffie–Hellman function.</h3>
+				<p class="panel-copy">Finite-field DH and elliptic-curve DH use different groups but share the agreement idea. X25519 specifies how to carry out elliptic-curve DH using Curve25519, including the byte encoding. Security also depends on parameter choices, protocol authentication, and implementation. A sufficiently capable quantum computer running Shor’s algorithm threatens both finite-field and elliptic-curve DH.</p>
 			</li>
 			<li>
 				<h3>ML-KEM is a genuinely different mechanism.</h3>
