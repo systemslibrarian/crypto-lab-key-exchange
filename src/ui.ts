@@ -269,7 +269,7 @@ function renderDhPlayground(): { section: HTMLElement; sharedSecret: () => numbe
 			</div>
 		</div>
 		${threatBadges([], ['passive', 'active', 'quantum'])}
-		${toyBanner('Real DH uses 2048–4096-bit primes; this demo uses ≤ 4-digit primes so the math fits on screen and the break runs in milliseconds.')}
+		${toyBanner('The standardized TLS FFDHE groups use primes from 2,048 to 8,192 bits. This demo uses primes of at most four decimal digits so you can see the arithmetic.')}
 		<div class="kx-inputs" role="group" aria-label="Diffie–Hellman inputs">
 			<label>
 				<span>Prime <code>p</code></span>
@@ -359,6 +359,7 @@ function renderDhPlayground(): { section: HTMLElement; sharedSecret: () => numbe
 }
 
 function renderDhResult(r: DhResult): string {
+	const boundaryShare = [r.A, r.B].some(share => share === 1 || share === r.p - 1);
 	const status = r.agree
 		? `<span class="scenario-status--valid">✓ Both sides agree</span>`
 		: `<span class="scenario-status--invalid">✗ Disagree (bad inputs)</span>`;
@@ -378,6 +379,7 @@ function renderDhResult(r: DhResult): string {
 		${renderDhWhyMatch(r)}
 		<p class="kx-footnote">This number is the raw Diffie–Hellman shared secret. TLS 1.3 derives traffic keys from its key schedule and the handshake transcript.</p>
 		<p class="kx-status">${status}</p>
+		${boundaryShare ? `<p class="kx-footnote">TLS FFDHE rejects a public share of 1 or p−1. The numbers here still show the arithmetic on your classroom inputs. See <a href="https://www.rfc-editor.org/rfc/rfc7919.html#section-5.1">RFC 7919 §5.1</a>.</p>` : ''}
 	`;
 }
 

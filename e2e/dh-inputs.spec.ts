@@ -40,6 +40,14 @@ test('invalid DH inputs retire arithmetic and the classical hybrid half', async 
   await a.fill('7');
   await expect(result).toContainText('Both sides agree');
   await expect(chip).toHaveText('15');
+  // For p = 23 and g = 22, odd exponents yield the boundary share 22.
+  await g.fill('22');
+  await expect(chip).toHaveText('22');
+  await expect(result).toContainText('Both sides agree');
+  await expect(result).toContainText('TLS FFDHE rejects a public share of 1 or p−1');
+  await g.fill('5');
+  await expect(result.getByText('TLS FFDHE rejects a public share', { exact: false })).toHaveCount(0);
+  await expect(page.locator('#dh')).toContainText('2,048 to 8,192 bits');
   await expect(page.locator('#kem-output')).toContainText('KEM disabled for the DH inputs regression');
   await page.getByText('Production decision card', { exact: false }).click();
   await expect(page.locator('.decision-details')).toContainText('does not establish constant-time execution');
