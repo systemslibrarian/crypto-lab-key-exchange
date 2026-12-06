@@ -346,6 +346,18 @@ test('the synthesis identifies X25519 as an ECDH function', async ({ page }) => 
   expect(scan.violations).toEqual([]);
 });
 
+test('TLS 1.3 timeline distinguishes fresh key shares from PSK-only and early data', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page);
+  const entry = page.locator('#history').getByRole('listitem').filter({ hasText: 'TLS 1.3 (RFC 8446)' });
+  await expect(entry).toContainText('uses fresh (EC)DHE shares for certificate-based key exchange');
+  await expect(entry).toContainText('pre-shared-key-only mode omits a fresh share');
+  await expect(entry).toContainText('0-RTT data lacks forward secrecy');
+  const scan = await new AxeBuilder({ page }).include('#history')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('hybrid teaching checks distinguish agreement, derivation and TLS', async ({ page }) => {
   await boot(page);
   const dh = page.locator('#dh-output');

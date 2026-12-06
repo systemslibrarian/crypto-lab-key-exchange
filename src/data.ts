@@ -170,7 +170,7 @@ export const HISTORY: HistoryEvent[] = [
 		year: 2018,
 		kind: 'standard',
 		title: 'TLS 1.3 (RFC 8446)',
-		body: 'TLS 1.3 ships with X25519 as the recommended classical key exchange and an ephemeral-only handshake — the baseline that hybrid PQ is added on top of.',
+		body: 'TLS 1.3 recommends support for X25519 and uses fresh (EC)DHE shares for certificate-based key exchange. The pre-shared-key-only mode omits a fresh share, and 0-RTT data lacks forward secrecy. Later post-quantum hybrid groups extend the key-share design.',
 	},
 	{
 		year: 2022,
