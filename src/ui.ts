@@ -1434,7 +1434,7 @@ function renderSynthesis(): HTMLElement {
 			</li>
 			<li>
 				<h3>ML-KEM is a genuinely different mechanism.</h3>
-				<p class="panel-copy">A Key Encapsulation Mechanism over polynomial rings, secured by Module-LWE. Shor doesn’t touch it — its hardness rests on lattice problems, not on hidden periodic structure.</p>
+				<p class="panel-copy">ML-KEM works over polynomial rings. Its security rests on the presumed hardness of Module-LWE. <a href="https://doi.org/10.6028/NIST.FIPS.203">FIPS 203, §1</a> describes it as currently believed to resist attacks by large-scale quantum computers.</p>
 			</li>
 			<li>
 				<h3>Hybrid is the migration bridge, not a destination.</h3>

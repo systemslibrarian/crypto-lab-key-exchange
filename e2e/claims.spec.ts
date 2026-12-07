@@ -363,6 +363,10 @@ test('the synthesis identifies X25519 as an ECDH function', async ({ page }) => 
   await expect(synthesis.getByRole('heading', { name: 'X25519 is a concrete elliptic-curve Diffie–Hellman function.' })).toBeVisible();
   await expect(synthesis).toContainText('using Curve25519, including the byte encoding');
   await expect(synthesis).toContainText('protocol authentication, and implementation');
+  await expect(synthesis).toContainText('presumed hardness of Module-LWE');
+  await expect(synthesis.getByRole('link', { name: 'FIPS 203, §1' })).toHaveAttribute(
+    'href', 'https://doi.org/10.6028/NIST.FIPS.203',
+  );
   const scan = await new AxeBuilder({ page }).include('.synthesis-list')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
