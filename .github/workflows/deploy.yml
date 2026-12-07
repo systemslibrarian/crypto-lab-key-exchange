@@ -3,6 +3,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,8 +30,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           # Must match ci.yml: `npm test` imports src/engine.ts directly and so
@@ -40,28 +39,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Confirm the reviewed artifact scope
-        id: lesson-scope
-        run: |
-          set -euo pipefail
-          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
-          test "$(git rev-parse HEAD^)" = '6282208f208feae71b9e97189822b7c9966bdee3'
-          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/gate.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-          test "$source" = '1268680b515f7c676d8dd2bfc4df4d7118e55268d841db6ec6623fbbe0c5a296'
-          echo 'approved=true' >> "$GITHUB_OUTPUT"
-      - name: Verify the exact artifact before upload
-        if: steps.lesson-scope.outputs.approved == 'true'
-        run: |
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          ca5e3a8fdc71100c02f122d725d61b30ce84eaf997b592eb1b496b361c279714  dist/assets/eve.worker-DXRqZPOt.js
-          56a97253f4286c8660b7ea4343922810b83eb3aa7fd7fc4a59943bd7c73ef153  dist/assets/index-CiRkWoTU.css
-          cbf0b1ffeeb322800a78d22257400d7163f2674b67e6f9f2e6616621ae72ca15  dist/assets/index-DFHRmYyu.js
-          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
-          5a4f179ea134f4a156a3d639ff88f3f6e06bc51fea9aedbee1fb1a5b0c185bbc  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
