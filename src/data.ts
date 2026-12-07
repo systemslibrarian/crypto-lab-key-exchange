@@ -15,7 +15,7 @@ export interface Generation {
 	keySize: string;
 	drove: string;
 	threat: string;
-	pqSafe: boolean;
+	usesPqKem: boolean;
 }
 
 export const GENERATIONS: Generation[] = [
@@ -32,7 +32,7 @@ export const GENERATIONS: Generation[] = [
 			'Beautiful but heavy: arithmetic on multi-thousand-bit numbers is expensive, and index-calculus attacks chip away at the security margin every few years.',
 		threat:
 			'Broken by Shor’s algorithm on a large fault-tolerant quantum computer — the discrete-log problem in Z_p* falls in polynomial time.',
-		pqSafe: false,
+		usesPqKem: false,
 	},
 	{
 		id: 'ecdh',
@@ -48,7 +48,7 @@ export const GENERATIONS: Generation[] = [
 			'Mobile and embedded devices needed shorter keys and faster handshakes. ECC made TLS with forward secrecy practical on phones.',
 		threat:
 			'Also broken by Shor — the elliptic-curve discrete-log problem falls in the same polynomial-time framework.',
-		pqSafe: false,
+		usesPqKem: false,
 	},
 	{
 		id: 'x25519',
@@ -63,7 +63,7 @@ export const GENERATIONS: Generation[] = [
 			'NIST P-curves’ history (and Dual_EC_DRBG fallout) created demand for transparently-chosen curves with side-channel-resistant implementations. TLS 1.3 names no default group: RFC 9846 § 9.1 requires support for secp256r1 (NIST P-256) and says implementations SHOULD support X25519.',
 		threat:
 			'Still ECDLP under the hood; still broken by Shor on a large quantum computer.',
-		pqSafe: false,
+		usesPqKem: false,
 	},
 	{
 		id: 'mlkem',
@@ -75,10 +75,10 @@ export const GENERATIONS: Generation[] = [
 			'Module Learning-With-Errors (Module-LWE) over polynomial rings. Conjectured hard for both classical and quantum adversaries.',
 		keySize: '~800–1568-byte public keys and ciphertexts depending on parameter set (ML-KEM-512/768/1024).',
 		drove:
-			'Harvest-now-decrypt-later. Traffic recorded today against X25519 becomes plaintext the moment a useful quantum computer exists. NIST PQC standardisation selected Kyber — now ML-KEM — as its primary KEM in July 2022 and published it as FIPS 203 in August 2024.',
+			'Harvest now, decrypt later. If an observer records the public handshake and ciphertext from a session whose keys rely only on X25519, a future quantum computer capable of breaking that exchange could put the data at risk. NIST selected Kyber in July 2022 and published its standardized derivative as ML-KEM in FIPS 203 in August 2024.',
 		threat:
 			'No known quantum attack is practical against ML-KEM’s parameter sets. Asymptotically, a November 2026 paper gives quasi-polynomial quantum algorithms for search Module-LWE as the ring degree grows far past ML-KEM’s n = 256, a reminder that the ring’s algebraic structure is attack surface. Confidence comes from sustained cryptanalysis rather than a reduction to a single proven-hard problem.',
-		pqSafe: true,
+		usesPqKem: true,
 	},
 	{
 		id: 'hybrid',
@@ -93,7 +93,7 @@ export const GENERATIONS: Generation[] = [
 			'Belt-and-braces migration. ML-KEM is young; X25519 has decades of cryptanalysis. Hybrid hedges against an unknown weakness in either while you transition.',
 		threat:
 			'An attacker with a sufficiently capable quantum computer could break X25519. The confidentiality hedge then depends on ML-KEM and the TLS construction.',
-		pqSafe: true,
+		usesPqKem: true,
 	},
 ];
 
@@ -285,6 +285,13 @@ export const REFERENCES: Reference[] = [
 		url: 'https://github.com/anthropics/formal-math/blob/487d55985d80f85f6b749248c513ec43eae38336/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf',
 	},
 	{
+		authors: 'NIST',
+		year: 2026,
+		title: 'Transition to Post-Quantum Cryptography Standards',
+		venue: 'NIST IR 8547 §3',
+		url: 'https://doi.org/10.6028/NIST.IR.8547',
+	},
+	{
 		authors: 'D. Stebila, S. Fluhrer, S. Gueron',
 		year: 2026,
 		title: 'Hybrid Key Exchange in TLS 1.3',
@@ -335,7 +342,7 @@ export const GLOSSARY: GlossaryEntry[] = [
 	},
 	{
 		term: 'Harvest-now-decrypt-later',
-		def: 'An attacker records encrypted traffic today and decrypts it when a sufficiently large quantum computer becomes available. The driver behind PQ migration of long-lived secrets.',
+		def: 'An observer records ciphertext and the public handshake for possible future decryption if a quantum computer can break the key establishment that protects the session. The risk motivates migration for long-lived confidential data.',
 	},
 	{
 		term: 'IND-CCA2',

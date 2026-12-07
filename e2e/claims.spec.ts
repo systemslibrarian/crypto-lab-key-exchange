@@ -19,6 +19,28 @@ async function solveBob(page: Page): Promise<void> {
   await expect(page.locator('#puzzle-agreement[data-verdict="puzzle-agreement"]')).toBeVisible();
 }
 
+test('migration guidance scopes recorded traffic and the hybrid confidentiality hedge', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#generations');
+  const generations = page.locator('#generations');
+  await page.locator('#gen-tab-mlkem').click();
+  const detail = generations.getByRole('tabpanel');
+  await expect(detail).toContainText('records the public handshake and ciphertext');
+  await expect(detail).toContainText('whose keys rely only on X25519');
+  await expect(detail).toContainText('could put the data at risk');
+  await page.locator('#gen-tab-hybrid').click();
+  await expect(detail).toContainText('Uses a post-quantum KEM');
+  await expect(detail).toContainText('under the protocol’s assumptions');
+  await expect(page.locator('#compare')).toContainText('Uses a post-quantum KEM');
+  await expect(page.getByRole('link', { name: 'Transition to Post-Quantum Cryptography Standards' }))
+    .toHaveAttribute('href', 'https://doi.org/10.6028/NIST.IR.8547');
+  const scan = await new AxeBuilder({ page })
+    .include('#generations')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('ECDH separates the field, encoded sizes and shared point', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('.');

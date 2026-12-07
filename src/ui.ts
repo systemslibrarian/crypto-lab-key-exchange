@@ -147,7 +147,7 @@ function renderHero(): HTMLElement {
 		</div>
 		<aside class="cl-hero-why" aria-label="Why it matters">
 			<span class="cl-hero-why-label">WHY IT MATTERS</span>
-			<p class="cl-hero-why-text">The post-quantum move isn't a bigger key — it's a different mechanism. Shor's algorithm breaks discrete-log key agreement in any group, so ML-KEM's lattice hardness, wrapped in a hybrid, is what protects data being harvested today for decryption later.</p>
+			<p class="cl-hero-why-text">A sufficiently capable quantum computer could break the discrete-log key exchanges used here. Hybrid TLS adds an ML-KEM secret as a hedge for session confidentiality under the protocol’s security assumptions.</p>
 		</aside>
 	`;
 	return hero;
@@ -192,7 +192,7 @@ function renderTimeline(): HTMLElement {
 		btn.innerHTML = `
 			<span class="gen-pill-year">${gen.year}</span>
 			<span class="gen-pill-name">${gen.name}</span>
-			<span class="gen-pill-chip ${gen.pqSafe ? 'chip-safe' : 'chip-broken'}">${gen.pqSafe ? 'PQ-safe' : 'Quantum-broken'}</span>
+			<span class="gen-pill-chip ${gen.usesPqKem ? 'chip-safe' : 'chip-broken'}">${gen.usesPqKem ? 'Uses PQ KEM' : 'Vulnerable to Shor'}</span>
 		`;
 		btn.addEventListener('click', () => select(idx));
 		btn.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -232,8 +232,8 @@ function renderTimeline(): HTMLElement {
 }
 
 function renderGenerationDetail(g: Generation): string {
-	const chip = g.pqSafe
-		? `<span class="gen-pill-chip chip-safe">Post-quantum safe</span>`
+	const chip = g.usesPqKem
+		? `<span class="gen-pill-chip chip-safe">Uses a post-quantum KEM</span>`
 		: `<span class="gen-pill-chip chip-broken">Broken by Shor</span>`;
 	return `
 		<div class="gen-detail-head">
@@ -1463,8 +1463,8 @@ function renderCompare(): HTMLElement {
 		{
 			field: 'Post-quantum?',
 			get: (g: Generation) =>
-				g.pqSafe
-					? '<span class="gen-pill-chip chip-safe">PQ-safe</span>'
+				g.usesPqKem
+					? '<span class="gen-pill-chip chip-safe">Uses a post-quantum KEM</span>'
 					: '<span class="gen-pill-chip chip-broken">Broken by Shor</span>',
 		},
 	];

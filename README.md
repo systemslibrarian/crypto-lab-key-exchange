@@ -49,7 +49,7 @@ The page is one long scrollable lesson with a sticky scroll-spy nav at the top. 
 - **Weak or unvalidated group parameters** enable downgrade and precomputation attacks (e.g., Logjam against export-grade DH groups).
 - **Reusing ephemeral keys** turns ephemeral DH into static DH and forfeits forward secrecy.
 - **Skipping point/parameter validation** invites small-subgroup and invalid-curve attacks that can leak the private key.
-- **Classical-only DH/ECDH** is vulnerable to harvest-now-decrypt-later once a large quantum computer exists — which is why hybrid X25519+ML-KEM exists.
+- **Harvest now, decrypt later.** An observer can record the ciphertext and public handshake from sessions whose keys rely on classical DH or ECDH alone. Future quantum hardware capable of breaking that exchange could put the recorded data at risk. This motivates hybrid migration for long-lived confidential data. See [NIST IR 8547 §3](https://doi.org/10.6028/NIST.IR.8547).
 
 ## Real-World Usage
 
