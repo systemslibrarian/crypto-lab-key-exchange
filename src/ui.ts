@@ -1133,7 +1133,7 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 		${threatBadges(['passive', 'quantum'], ['active'])}
 		<div class="toy-banner" role="note">
 			<span class="toy-banner-tag toy-banner-tag--real">Real crypto</span>
-			<span class="toy-banner-body">This runs <strong>real ML-KEM-768 (FIPS 203)</strong> from <code>@noble/post-quantum</code> — full Module-LWE, NTT, and compression. Bob encapsulates to Alice’s actual public key; Alice decapsulates the actual ciphertext. Unlike the DH/ECDH panels above, these are production-grade parameters, not toy ones. See § Module-LWE for the underlying hard problem.</span>
+			<span class="toy-banner-body">This runs <strong>ML-KEM-768 with standardized FIPS 203 parameters</strong> using <code>@noble/post-quantum</code>. Each run generates a fresh key pair for Alice. Bob uses her public key to derive a shared key and a ciphertext. Alice uses her private key and the ciphertext to derive her copy of that shared key. See § Module-LWE for the underlying hard problem.</span>
 		</div>
 		<div class="reuse-grid">
 			<div class="panel-card">
@@ -1148,6 +1148,7 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 		<div class="kx-actions">
 			<button id="kem-run" class="tab-button" type="button">Run encapsulation</button>
 		</div>
+		<p class="kx-footnote">FIPS 203 requires an approved random bit generator for key generation and encapsulation. This demonstration uses browser randomness and displays shared keys for inspection. Production implementations also need appropriate key storage and erasure.</p>
 		<div id="kem-output" class="kx-output" aria-live="polite"></div>
 	`;
 

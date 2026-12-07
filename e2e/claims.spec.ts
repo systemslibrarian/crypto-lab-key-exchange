@@ -384,6 +384,21 @@ test('TLS 1.3 timeline distinguishes fresh key shares from PSK-only and early da
   expect(scan.violations).toEqual([]);
 });
 
+test('the KEM panel distinguishes fresh key generation from encapsulation', async ({ page }) => {
+  await page.setViewportSize({ width: 380, height: 844 });
+  await boot(page);
+  const kem = page.locator('#kem');
+  await expect(kem).toContainText('Each run generates a fresh key pair for Alice.');
+  await expect(kem).toContainText('derive a shared key and a ciphertext');
+  await expect(kem).toContainText('requires an approved random bit generator');
+  await expect(kem.locator('.mono-status').first()).toContainText('secrets agree: ✓');
+  await expect(kem.locator('#kem-output')).toContainText('1,184 B');
+  await expect(kem.locator('#kem-output')).toContainText('1,088 B');
+  const report = await new AxeBuilder({ page }).include('#kem')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(report.violations).toEqual([]);
+});
+
 test('hybrid teaching checks distinguish agreement, derivation and TLS', async ({ page }) => {
   await boot(page);
   const dh = page.locator('#dh-output');
