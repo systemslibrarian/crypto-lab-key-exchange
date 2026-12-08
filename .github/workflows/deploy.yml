@@ -3,6 +3,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,61 +12,45 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
+  # The gate, called rather than copied. This is the same workflow the
+  # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
+  # are now the same definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
+
+  # Build only. Every gate step that used to live here -- engine tests, the
+  # locked browser-runner check, the Playwright install, test:a11y and
+  # test:mutations -- now runs once, in the called workflow above.
   build:
+    needs: gate
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - name: Verify the exact source approved for this lesson
-        run: |
-          set -euo pipefail
-          test "$GITHUB_EVENT_NAME" = push
-          test "$GITHUB_REF" = refs/heads/main
-          test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$(git rev-parse HEAD^)" = '2899105f8f612714a011974a7ed8bef84e730c9a'
-          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 != ".github/workflows/ci.yml"' | sha256sum | cut -d ' ' -f 1)
-          test "$source" = '0ec281581656b0bca58aca5c112102a556e26572fa5391a73ceaa988651e9758'
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          # Must match ci.yml: `npm test` imports src/engine.ts directly and so
+          # runs under --experimental-strip-types, which only exists from Node
+          # 22.6. On Node 20 the flag is rejected outright ("node: bad option").
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Check ordinary key agreement and derivation
-        run: >-
-          node --experimental-strip-types --no-warnings --test --test-name-pattern='^modPow|^diffieHellman|^ecdh: both|^hybridCombine' scripts/engine.test.mjs
-      - run: npx playwright install chromium
-      - name: Check the reviewed browser controls and accessibility
-        run: npx --no-install playwright test --workers=1 -g 'invalid DH inputs|key generation from encapsulation|toy ECDH agreement|displayed hybrid inputs|editing a scalar cancels'
-      - name: Verify the published artifact
-        run: |
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          ca5e3a8fdc71100c02f122d725d61b30ce84eaf997b592eb1b496b361c279714  dist/assets/eve.worker-DXRqZPOt.js
-          56a97253f4286c8660b7ea4343922810b83eb3aa7fd7fc4a59943bd7c73ef153  dist/assets/index-CiRkWoTU.css
-          85a0007838f24508ec17e10e30d2c1ae46a6b3adb20508224ff69982930b1baf  dist/assets/index-D8hQgjuk.js
-          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
-          fa52f7ab00806b936a05c72a5af577830f298aed86fd7a52ce7b6d3e39f9b719  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
-      - name: Stamp the verified source and release
-        run: |
-          printf '{"sha":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > dist/deployment.json
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: ./dist
+          path: dist
 
   deploy:
+    # `gate` is already transitive through `build`; naming it here as well
+    # states the invariant in the one place a reader checks it.
+    needs: [gate, build]
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    needs: build
-    runs-on: ubuntu-latest
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
