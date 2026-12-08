@@ -143,7 +143,7 @@ async function run(label, deviceOpts) {
 	// Discrete-log scaling table
 	await page.click('#dh-attack');
 	const scaleRows = await page.locator('.scale-row').count();
-	assert(scaleRows === 5, `scaling table has 5 tiers (got ${scaleRows})`);
+	assert(scaleRows === 3, `scaling table has 3 tiers (got ${scaleRows})`);
 
 	// Curve25519 contrast
 	const contrastRows = await page.locator('.curve-contrast tbody tr').count();
@@ -185,17 +185,12 @@ async function run(label, deviceOpts) {
 	// ---- Corrected figures, 15 November 2026 --------------------------------
 	// Each assertion below pins a number or attribution that a primary source
 	// fixed, so restoring the old text fails the smoke run instead of shipping.
-	const expOps = (bits) => (2 ** bits).toExponential(1);
 	const scaleText = (await page.locator('.scale-table').textContent()) ?? '';
-	assert(/\u2264 80-bit strength; no longer approved/.test(scaleText), '1024-bit DH row carries NIST\u2019s \u2264 80-bit strength, not "broken"');
-	assert(/112-bit strength; production/.test(scaleText), '2048-bit DH row carries NIST\u2019s 112-bit strength');
-	assert(scaleText.includes(expOps(80)), `1024-bit DH row shows 2^80 operations (${expOps(80)})`);
-	assert(scaleText.includes(expOps(112)), `2048-bit DH row shows 2^112 operations (${expOps(112)})`);
-	assert(!scaleText.includes(expOps(110)) && !scaleText.includes(expOps(160)), 'the old 2^110 / 2^160 operation counts are gone');
-	// The consequence has to follow the corrected figure: 2^80 at 10^9 ops/s is
-	// tens of millions of years, not a fraction of a universe age.
-	assert(/3\.8e\+7 years/.test(scaleText), '\u2264 80-bit row reads in years, not as a fraction of a universe age');
-	assert(/1\.2e\+7 \u00d7 age of universe/.test(scaleText), '2048-bit row still reads as millions of universe ages');
+	assert(scaleText.includes('trial-count upper bound'), 'hypothetical trial counts are labeled');
+	assert(!scaleText.includes('112-bit'), 'the classroom search does not show security strengths as trial counts');
+	const reference = (await page.locator('#dh-strength-reference').textContent()) ?? '';
+	assert(/1,024-bit modulus with a 160-bit subgroup is rated at most 80 bits/.test(reference), 'NIST 80-bit reference includes both sizes');
+	assert(/2,048-bit modulus with a 224-bit subgroup is rated at 112 bits/.test(reference), 'NIST 112-bit reference includes both sizes');
 
 	const shorTable = (await page.locator('.shor-resources').textContent()) ?? '';
 	assert(/\u2248 6 190/.test(shorTable), 'Gidney \u0026 Eker\u00e5 logical qubits are \u2248 6 190 (3n + 0.002\u00b7n\u00b7lg n at n = 2048)');

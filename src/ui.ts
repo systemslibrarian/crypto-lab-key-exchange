@@ -296,6 +296,14 @@ function renderDhPlayground(): { section: HTMLElement; sharedSecret: () => numbe
 			<button id="dh-attack" class="tab-button" type="button">Break it (brute-force discrete log)</button>
 		</div>
 		<div id="dh-attack-output" class="attack-output" aria-live="polite"></div>
+		<details id="dh-strength-reference" class="kx-footnote">
+			<summary>How NIST compares finite-field parameters</summary>
+			<ul>
+				<li>A 1,024-bit modulus with a 160-bit subgroup is rated at most 80 bits. That strength is no longer approved for applying cryptographic protection to federal information.</li>
+				<li>A 2,048-bit modulus with a 224-bit subgroup is rated at 112 bits.</li>
+			</ul>
+			<p>These are comparable classical security strengths for parameter pairs. The modulus size alone does not determine the rating. The table in the classroom search reports trial counts under a separate model. <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf" target="_blank" rel="noopener noreferrer">NIST SP 800-57 Part 1 Rev. 5, §5.6.1.1, Table 2</a>.</p>
+		</details>
 	`;
 
 	const pInput = section.querySelector<HTMLInputElement>('#dh-p')!;
@@ -436,11 +444,8 @@ function renderDhAttack(
 		return `<p class="scenario-status--invalid">Brute force found no exponent — check inputs (g should be a generator mod p).</p>`;
 	}
 	const matches = recovered === real;
-	// Estimate human-scale time at 10^9 modular exponentiations per second
-	// (optimistic single-core; index-calculus is much faster than naive
-	// brute force, but for teaching purposes the naive view is what we ran).
+	// Illustrate elapsed time at a fixed hypothetical classroom trial rate.
 	const opsPerSec = 1e9;
-	const ageOfUniverseSec = 4.35e17; // ~13.8 billion years
 	function fmtTime(ops: number): string {
 		const sec = ops / opsPerSec;
 		if (sec < 1e-6) return `< 1 µs`;
@@ -450,14 +455,7 @@ function renderDhAttack(
 		if (sec < 3600) return `${(sec / 60).toFixed(1)} min`;
 		if (sec < 86400) return `${(sec / 3600).toFixed(1)} h`;
 		if (sec < 86400 * 365) return `${(sec / 86400).toFixed(1)} days`;
-		if (sec < 86400 * 365 * 1e6) return `${(sec / (86400 * 365)).toFixed(1)} years`;
-		const universes = sec / ageOfUniverseSec;
-		// Anything short of one universe age reads as a confusing fraction
-		// ("2.8e-3 × age of universe"), so print the years instead. The
-		// corrected ≤ 80-bit row lands exactly here.
-		if (universes < 1) return `${(sec / (86400 * 365)).toExponential(1)} years`;
-		if (universes < 1e9) return `${universes.toExponential(1)} × age of universe`;
-		return `≫ age of universe`;
+		return `${(sec / (86400 * 365)).toFixed(1)} years`;
 	}
 	function fmtOps(ops: number): string {
 		if (ops < 1e6) return ops.toLocaleString();
@@ -465,14 +463,8 @@ function renderDhAttack(
 	}
 	const tiers = [
 		{ label: 'Your demo run', bits: Math.ceil(Math.log2(p)), ops: iterations, here: true },
-		{ label: 'Hobby laptop, 2^32 bits', bits: 32, ops: 2 ** 32, here: false },
-		{ label: '64-bit prime', bits: 64, ops: 2 ** 64, here: false },
-		// NIST's security strengths for these modulus sizes (SP 800-57 Part 1
-		// Rev. 5, Table 2, § 5.6.1.1): at most 80 bits at L = 1024 and 112 bits
-		// at L = 2048. That is the cost of the best classical attack, index
-		// calculus — not of the naive brute force the demo above actually ran.
-		{ label: '1024-bit DH (≤ 80-bit strength; no longer approved)', bits: 1024, ops: 2 ** 80, here: false },
-		{ label: '2048-bit DH (112-bit strength; production)', bits: 2048, ops: 2 ** 112, here: false },
+		{ label: '32-bit prime (trial-count upper bound)', bits: 32, ops: 2 ** 32, here: false },
+		{ label: '64-bit prime (trial-count upper bound)', bits: 64, ops: 2 ** 64, here: false },
 	];
 	const rows = tiers
 		.map(
@@ -496,11 +488,11 @@ function renderDhAttack(
 			<h3 class="attack-table-heading">How this scales</h3>
 			<div class="table-shell" tabindex="0" role="region" aria-label="Discrete-log brute-force scaling table">
 				<table class="math-table scale-table">
-					<thead><tr><th>Setting</th><th>Prime size</th><th>Operations</th><th>Time at 10⁹ ops/s</th></tr></thead>
+					<thead><tr><th>Setting</th><th>Prime size</th><th>Trials</th><th>Illustration at 10⁹ trials/s</th></tr></thead>
 					<tbody>${rows}</tbody>
 				</table>
 			</div>
-			<p class="kx-footnote">The naive brute force above scales linearly with <code>p</code>. The two production rows instead show the security strength NIST assigns each modulus size — the cost of the best classical attack, index calculus, which is sub-exponential. Note what the last column then says about the 1024-bit row: a single optimistic core is <em>not</em> why that group was retired. It was retired because a strength of 80 bits or less is “no longer approved for applying cryptographic protection on federal government information”; the last column counts one optimistic core, and an operation count divides across as many machines as an attacker can buy. At 2048-bit, 2<sup>112</sup> is out of reach by any classical route we know. Shor’s quantum algorithm collapses both to polynomial time. Source: <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf" target="_blank" rel="noopener noreferrer">NIST SP 800-57 Part 1 Rev. 5 (May 2020), Table 2, § 5.6.1.1</a>.</p>
+			<p class="kx-footnote">The first row counts the trials in this classroom run. The next two rows bound a naive enumeration by the size of the finite field. A smaller subgroup or earlier match can end the search sooner. The time column assumes a fixed trial rate for illustration. See the separate NIST parameter comparison below.</p>
 		</div>
 	`;
 }

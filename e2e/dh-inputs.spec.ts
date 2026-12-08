@@ -48,6 +48,15 @@ test('invalid DH inputs retire arithmetic and the classical hybrid half', async 
   await g.fill('5');
   await expect(result.getByText('TLS FFDHE rejects a public share', { exact: false })).toHaveCount(0);
   await expect(page.locator('#dh')).toContainText('2,048 to 8,192 bits');
+  const strength = page.locator('#dh-strength-reference');
+  const strengthSummary = strength.locator('summary');
+  await expect(strengthSummary).toBeVisible({ timeout: 2000 });
+  await strengthSummary.press('Enter');
+  await expect(strength.getByRole('list')).toBeVisible();
+  await expect(strength).toContainText('1,024-bit modulus with a 160-bit subgroup is rated at most 80 bits');
+  await expect(strength).toContainText('2,048-bit modulus with a 224-bit subgroup is rated at 112 bits');
+  await expect(strength).toContainText('The modulus size alone does not determine the rating');
+  await expect(page.locator('#dh-attack-output')).toBeEmpty();
   await expect(page.locator('#kem-output')).toContainText('KEM disabled for the DH inputs regression');
   await page.getByText('Production decision card', { exact: false }).click();
   await expect(page.locator('.decision-details')).toContainText('does not establish constant-time execution');
