@@ -26,7 +26,7 @@ jobs:
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_REF" = refs/heads/main
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$(git rev-parse HEAD^)" = 'f627d88c503d1f047cf695798c7fe577cfc3cadd'
+          test "$(git rev-parse HEAD^)" = '2899105f8f612714a011974a7ed8bef84e730c9a'
           source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 != ".github/workflows/ci.yml"' | sha256sum | cut -d ' ' -f 1)
           test "$source" = '0ec281581656b0bca58aca5c112102a556e26572fa5391a73ceaa988651e9758'
       - uses: actions/setup-node@v7
@@ -36,7 +36,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Check ordinary key agreement and derivation
-        run: node --experimental-strip-types --no-warnings --test --test-name-pattern='^modPow|^diffieHellman|^ecdh: both|^hybridCombine' scripts/engine.test.mjs
+        run: >-
+          node --experimental-strip-types --no-warnings --test --test-name-pattern='^modPow|^diffieHellman|^ecdh: both|^hybridCombine' scripts/engine.test.mjs
       - run: npx playwright install chromium
       - name: Check the reviewed browser controls and accessibility
         run: npx --no-install playwright test --workers=1 -g 'invalid DH inputs|key generation from encapsulation|toy ECDH agreement|displayed hybrid inputs|editing a scalar cancels'
