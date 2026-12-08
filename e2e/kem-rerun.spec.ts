@@ -21,6 +21,11 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
   const kemChip = page.locator('#hybrid-kem-chip');
   const dhExponent = page.locator('#dh-a');
   const encapsulate = page.getByRole('button', { name: 'Run encapsulation' });
+  const calculator = page.getByRole('region', { name: 'Hybrid combine' });
+  await expect(calculator).toContainText('displays both inputs and the 32-byte output');
+  await expect(calculator.getByRole('note', { name: 'Threat model for this section' })).toHaveCount(0);
+  await calculator.getByText('How does this differ from the TLS hybrid group?').click();
+  await expect(calculator.getByText('The confidentiality hedge applies under those protocol assumptions.', { exact: false })).toBeVisible();
   await expect(kem).toContainText('secrets agree: ✓');
   await expect(hybrid).toContainText('Combiner output = HKDF-SHA256');
   await dhExponent.fill('');
@@ -55,7 +60,7 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
   const inputs = Buffer.concat([Buffer.from(kemSecret!, 'hex'), dhBytes]);
   const expected = Buffer.from(hkdfSync('sha256', inputs, '', 'crypto-lab-key-exchange X25519MLKEM768 v1', 32)).toString('hex');
   await expect(hybrid.getByRole('button', { name: 'Copy educational combiner output to clipboard' })).toHaveAttribute('data-copy', expected);
-  const { violations } = await new AxeBuilder({ page }).include('#kem-output').include('#hybrid-output')
+  const { violations } = await new AxeBuilder({ page }).include('#kem-output').include('#hybrid')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(violations).toEqual([]);
 });

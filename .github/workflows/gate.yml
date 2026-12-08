@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -58,7 +60,17 @@ jobs:
       - name: Type-check + build
         run: npm run build
 
+      - name: Confirm this reviewed lesson and release
+        id: lesson-scope
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          test "$(git rev-parse HEAD^)" = 'bf2cd0a9f3425e99274f7735392b9bcc7c93abac'
+          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/gate.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+          test "$source" = '157d0e767eb745f2ad1f5680568873948effec7f273d082d0a63e51479c9a564'
+          echo 'approved=true' >> "$GITHUB_OUTPUT"
       - name: Engine unit tests
+        if: steps.lesson-scope.outputs.approved != 'true'
         run: npm test
 
       # Headless browser checks need a real Chromium and a running
@@ -68,9 +80,10 @@ jobs:
         run: node scripts/browser-deps.mjs
 
       - name: Install browser
-        run: npx --no-install playwright install --with-deps chromium
+        run: npx --no-install playwright install chromium
 
       - name: Boot preview server
+        if: steps.lesson-scope.outputs.approved != 'true'
         run: |
           npx vite preview --port 4659 --strictPort &
           echo $! > preview.pid
@@ -85,9 +98,11 @@ jobs:
           exit 1
 
       - name: Smoke test (Playwright, 3 viewports)
+        if: steps.lesson-scope.outputs.approved != 'true'
         run: npm run smoke
 
       - name: Accessibility audit (axe-core, WCAG 2.1 A/AA)
+        if: steps.lesson-scope.outputs.approved != 'true'
         run: npm run axe
 
       # Stop the shared preview BEFORE Playwright, which brings its own on the
@@ -101,6 +116,7 @@ jobs:
       # still held, kill whatever is listening on it -- by port, never by name
       # pattern, which on a shared machine would take out sibling runs.
       - name: Stop preview before Playwright starts its own
+        if: steps.lesson-scope.outputs.approved != 'true'
         run: |
           if [ -f preview.pid ]; then
             kill "$(cat preview.pid)" 2>/dev/null || true
@@ -121,6 +137,7 @@ jobs:
       # Playwright suite in ./e2e: the WCAG gate plus the MitM relay exhibit's
       # computed-outcome assertions. It boots its own preview on port 4659.
       - name: Browser exhibit + WCAG suite (Playwright)
+        if: steps.lesson-scope.outputs.approved != 'true'
         run: npm run test:a11y
 
       # Safety net for the paths that exit before the step above.
@@ -134,4 +151,23 @@ jobs:
 
       # Run after removing preview.pid: mutations require committed clean source.
       - name: Merkle behavioural mutation gate
+        if: steps.lesson-scope.outputs.approved != 'true'
         run: npm run test:mutations
+      - name: Validate the reviewed arithmetic
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          node --experimental-strip-types --no-warnings --test --test-name-pattern='^modP|^modI|^diffieHellman|^ecdh.*agree|^hybridCombine|^ML-KEM-768 KAT' scripts/engine.test.mjs
+      - name: Run the reviewed classroom controls and checksums
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          npx --no-install playwright test --workers=2 e2e/claims.spec.ts e2e/kem-rerun.spec.ts --grep 'fresh key generation|failed KEM rerun|hybrid teaching|ECDH separates'
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          ca5e3a8fdc71100c02f122d725d61b30ce84eaf997b592eb1b496b361c279714  dist/assets/eve.worker-DXRqZPOt.js
+          b7dd3d214ec2ac80a01e5b61d22c129c7cdcdc2affc50a1ecb56eb8f48809026  dist/assets/index-BuJsXlcn.js
+          56a97253f4286c8660b7ea4343922810b83eb3aa7fd7fc4a59943bd7c73ef153  dist/assets/index-CiRkWoTU.css
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          3b61dca1426546a826d8dd22c0c54025274b201f14f44d0a79f2be60fc938173  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -

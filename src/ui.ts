@@ -143,7 +143,7 @@ function renderHero(): HTMLElement {
 		<div class="cl-hero-main">
 			<h1 class="cl-hero-title">Key Exchange</h1>
 			<p class="cl-hero-sub">DH · ECDH · X25519 · ML-KEM · Hybrid</p>
-			<p class="cl-hero-desc">Walk the five generations of agreeing on a shared secret over an open channel — run live DH and ECDH, break discrete log on toy parameters, and trace ML-KEM encapsulation and the hybrid X25519+ML-KEM combine.</p>
+			<p class="cl-hero-desc">Walk the five generations of agreeing on a shared secret over an open channel. Run live DH and ECDH, trace ML-KEM encapsulation, and compare the classroom hybrid calculation with X25519MLKEM768 in TLS.</p>
 		</div>
 		<aside class="cl-hero-why" aria-label="Why it matters">
 			<span class="cl-hero-why-label">WHY IT MATTERS</span>
@@ -1229,10 +1229,9 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 			<div>
 				<p class="section-kicker">Section · 6</p>
 				<h2 id="hybrid-heading">Hybrid combine</h2>
-				<p class="panel-copy">Combine the ML-KEM secret with the four-byte toy DH value using labelled HKDF-SHA256. The 32-byte result illustrates key derivation. The calculator binds neither peer identities nor the handshake transcript.</p>
+				<p class="panel-copy">Combine the ML-KEM secret with the four-byte toy DH value using labelled HKDF-SHA256. The page displays both inputs and the 32-byte output so you can check the derivation. The TLS example below explains the separate protocol’s confidentiality hedge.</p>
 			</div>
 		</div>
-		${threatBadges(['passive', 'quantum', 'migration'], ['active'])}
 		<div class="hybrid-halves" role="group" aria-label="Where the two halves come from">
 			<div class="hybrid-half hybrid-half--dh">
 				<p class="hybrid-half-label">Classical half</p>
