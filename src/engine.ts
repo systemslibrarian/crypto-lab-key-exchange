@@ -460,7 +460,7 @@ export interface KemResult {
 	note: string;
 }
 
-function bytesToHex(bytes: Uint8Array): string {
+export function bytesToHex(bytes: Uint8Array): string {
 	return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -508,14 +508,14 @@ export async function mlkemEncapsulateDemo(): Promise<KemResult> {
 // Domain-separation label only for the classroom HKDF. In RFC 10024 §4.3
 // the two shared secrets feed the TLS key schedule directly. TLS binds
 // its derived keys to the handshake transcript in that schedule.
-const HYBRID_LABEL = 'crypto-lab-key-exchange X25519MLKEM768 v1';
+export const HYBRID_LABEL = 'crypto-lab-key-exchange X25519MLKEM768 v1';
 
 // Encode the DH shared value as a fixed 4-byte big-endian integer. The DH
 // playground works over toy primes (≤ 9973, which fits in 14 bits), so 4
 // bytes is always enough and — crucially — the width is FIXED. Fixed-width
 // encoding is what stops the "1"||"23" vs "12"||"3" concatenation ambiguity
 // that plain stringification would allow.
-function encodeDhSecret(dhSecret: number): Uint8Array {
+export function encodeDhSecret(dhSecret: number): Uint8Array {
 	const n = Math.max(0, Math.floor(dhSecret)) >>> 0;
 	return new Uint8Array([(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]);
 }

@@ -7,10 +7,13 @@
 
 import {
 	DEMO_CURVE,
+	HYBRID_LABEL,
+	bytesToHex,
 	diffieHellman,
 	discreteLogAttack,
 	ecAdd,
 	ecdh,
+	encodeDhSecret,
 	hybridCombine,
 	INFINITY,
 	isOnCurve,
@@ -839,8 +842,8 @@ function renderEcdhPlayground(): HTMLElement {
 				<p class="panel-copy">The same Diffie–Hellman idea, on an elliptic curve. We use a tiny teaching curve so every point is visible.</p>
 			</div>
 		</div>
-		${threatBadges(['passive'], ['active', 'quantum'])}
-		${toyBanner('y² = x³ + 2x + 2 (mod 17) is a teaching curve over a 5-bit field with 19 points including infinity. Production choices include P-256 and X25519. The shared point here illustrates agreement; a real protocol derives keys from its group’s encoded shared value.')}
+		${threatBadges([], ['passive', 'active', 'quantum'])}
+		${toyBanner('y² = x³ + 2x + 2 (mod 17) is a teaching curve over a 5-bit field with 19 points including infinity. These classroom values do not hide the shared point from a passive observer. Production choices include P-256 and X25519. A real protocol derives keys from its group’s encoded shared value.')}
 		<p class="kx-curve">
 			<span class="kx-curve-part">Curve: <code>y² = x³ + ${c.a}x + ${c.b} (mod ${c.p})</code></span>
 			<span class="kx-curve-part">generator <code>G = ${pointToString(c.G)}</code></span>
@@ -1313,13 +1316,14 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 			outChip.classList.add('hybrid-half-val--set');
 			output.innerHTML = `
 				<div class="kx-side">
-					<p class="hero-metric-label">Inputs</p>
-					<p class="mono-inline">dh = ${dh}</p>
-					<p class="mono-inline">kem = ${shortHex(kem)}</p>
+					<p class="hero-metric-label">Exact HKDF inputs</p>
+					<p class="mono-inline">First 32 bytes, ML-KEM: <code id="hybrid-kem-bytes">${kem}</code></p>
+					<p class="mono-inline">Next 4 bytes, toy DH (${dh}): <code id="hybrid-dh-bytes">${bytesToHex(encodeDhSecret(dh))}</code></p>
+					<p class="mono-inline">Info label (UTF-8): <code id="hybrid-info-label">${HYBRID_LABEL}</code></p>
 				</div>
 				<div class="kx-side">
 					<p class="hero-metric-label">Combiner output = HKDF-SHA256(kem ‖ dh<sub>4B</sub>, info = label)</p>
-					<p class="mono-inline">${session} ${copyChip(session, 'educational combiner output')}</p>
+					<p class="mono-inline"><code id="hybrid-result-bytes">${session}</code> ${copyChip(session, 'educational combiner output')}</p>
 				</div>
 				<p class="kx-footnote">The calculator puts the 32-byte ML-KEM secret first and encodes the toy DH value as four big-endian bytes. HKDF-SHA256 uses an empty salt and a fixed label to derive the 32-byte result.</p>
 			`;
