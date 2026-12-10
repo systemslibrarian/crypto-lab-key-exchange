@@ -322,7 +322,7 @@ export interface GlossaryEntry {
 export const GLOSSARY: GlossaryEntry[] = [
 	{
 		term: 'KEM',
-		def: 'Key Encapsulation Mechanism. Bob generates a fresh secret and encrypts it to Alice’s public key; Alice decapsulates. The asymmetric-encryption shape of "agree on a shared key."',
+		def: 'Key Encapsulation Mechanism. Using Alice’s encapsulation key, Bob derives a shared secret and a ciphertext. Alice uses her decapsulation key and the ciphertext to derive the same shared secret on an honest run.',
 	},
 	{
 		term: 'DH / ECDH',

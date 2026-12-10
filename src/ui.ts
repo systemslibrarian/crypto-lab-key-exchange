@@ -119,12 +119,18 @@ function wireCopyButtons(root: HTMLElement): void {
 			await navigator.clipboard.writeText(target.dataset.copy ?? '');
 			copied = true;
 		} catch {
-			// Denied or unavailable clipboard access leaves the displayed value available.
+			// The displayed value is still available for manual copying.
 		} finally {
 			pending.delete(target);
 		}
 		if (!root.contains(target)) return;
 
+		const fullKemResult = target.closest('#kem-output')?.querySelector<HTMLDetailsElement>('#kem-full-bytes');
+		if (!copied && fullKemResult) {
+			fullKemResult.open = true;
+			status.textContent = 'Could not copy. Select the value under “Full ML-KEM result bytes”.';
+			return;
+		}
 		status.textContent = copied ? 'Copied.' : 'Could not copy.';
 		target.classList.toggle('copy-chip--ok', copied);
 		timers.set(target, window.setTimeout(() => {
@@ -514,7 +520,7 @@ function renderMitm(): HTMLElement {
 			<div>
 				<p class="section-kicker">Section · 3</p>
 				<h2 id="mitm-heading">What DH does NOT give you</h2>
-				<p class="panel-copy">DH protects against a passive eavesdropper who only watches the wire. It gives <em>zero</em> protection against an active attacker who can intercept and replace messages. Watch Eve sit in the middle and trick both sides into sharing a secret with <em>her</em>.</p>
+				<p class="panel-copy">With suitable parameters and private exponents, Diffie–Hellman can keep the shared secret hidden from a passive observer. The tiny group here offers no such secrecy. Basic DH does not authenticate either peer, so an active attacker can substitute shares.</p>
 			</div>
 		</div>
 		${threatBadges([], ['active'])}
@@ -1125,7 +1131,7 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 				<p class="panel-copy">In DH and ECDH, both sides combine a private value with the other side’s public share. In this KEM, Bob uses Alice’s public key to produce a shared secret and a ciphertext. Alice decapsulates the ciphertext to derive the matching secret.</p>
 			</div>
 		</div>
-		${threatBadges(['passive', 'quantum'], ['active'])}
+		${threatBadges(['passive'], ['active'])}
 		<div class="toy-banner" role="note">
 			<span class="toy-banner-tag toy-banner-tag--real">Real crypto</span>
 			<span class="toy-banner-body">This runs <strong>ML-KEM-768 with standardized FIPS 203 parameters</strong> using <code>@noble/post-quantum</code>. Each run generates a fresh key pair for Alice. Bob uses her public key to derive a shared key and a ciphertext. Alice uses her private key and the ciphertext to derive her copy of that shared key. See § Module-LWE for the underlying hard problem.</span>
@@ -1143,6 +1149,7 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 		<div class="kx-actions">
 			<button id="kem-run" class="tab-button" type="button">Run encapsulation</button>
 		</div>
+		<p class="kx-footnote"><a href="https://doi.org/10.6028/NIST.FIPS.203">FIPS 203 § 1</a> describes ML-KEM as currently believed to resist large-scale quantum attacks. This browser run checks agreement and illustrates decapsulation behavior.</p>
 		<p class="kx-footnote">FIPS 203 requires an approved random bit generator for key generation and encapsulation. This demonstration uses browser randomness and displays shared keys for inspection. Production implementations also need appropriate key storage and erasure.</p>
 		<div id="kem-output" class="kx-output" aria-live="polite"></div>
 	`;
@@ -1199,10 +1206,20 @@ function renderKemResult(r: KemResult): string {
 		</div>
 		<div class="kx-side kem-tamper">
 			<p class="hero-metric-label">Tamper comparison — flip one ciphertext bit</p>
-			<p class="mono-inline">Alice decapsulates the tampered ciphertext to a <em>different</em> secret: <strong>${shortHex(r.tamperedSecret)}</strong></p>
+			<p class="mono-inline">Secret Alice derives from the changed ciphertext: <strong>${shortHex(r.tamperedSecret)}</strong></p>
 			<p class="mono-inline mono-status ${r.tamperRejected ? 'mono-status--ok' : 'mono-status--bad'}">${r.tamperRejected ? '✓ The changed ciphertext yielded a different secret in this run' : '✗ Tampered ciphertext produced Bob’s secret — this should not happen'}</p>
 		</div>
 		<p class="kx-footnote">FIPS 203 implicit rejection returns a fallback secret without an explicit failure flag. This panel compares the two secrets for teaching. A communicating protocol must authenticate or confirm the resulting key.</p>
+
+		<details class="why-details" id="kem-full-bytes">
+			<summary>Full ML-KEM result bytes</summary>
+			<div class="kx-side">
+				<p class="mono-inline">Bob’s shared secret (32 bytes): <code id="kem-bob-bytes">${r.bobSecret}</code></p>
+				<p class="mono-inline">Ciphertext (1,088 bytes): <code id="kem-ciphertext-bytes">${r.ciphertext}</code></p>
+				<p class="mono-inline">Alice’s shared secret (32 bytes): <code id="kem-alice-bytes">${r.aliceSecret}</code></p>
+				<p class="mono-inline">Secret from the changed ciphertext (32 bytes): <code id="kem-changed-bytes">${r.tamperedSecret}</code></p>
+			</div>
+		</details>
 		<p class="kx-footnote">${r.note}</p>
 	`;
 }

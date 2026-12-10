@@ -50,13 +50,13 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
   await expect(chip).toHaveText('waiting for DH half');
   await expect(kemChip).toHaveClass(/hybrid-half-val--set/);
   await dhExponent.fill('7');
-  await expect(hybrid).toContainText('dh = 15');
   await expect(hybrid).toContainText('Combiner output = HKDF-SHA256');
 
   const kemSecret = await kem.getByRole('button', { name: 'Copy secret to clipboard' }).last().getAttribute('data-copy');
   expect(kemSecret).toMatch(/^[0-9a-f]{64}$/);
   const dhBytes = Buffer.alloc(4);
   dhBytes.writeUInt32BE(Number((5n ** (7n * 15n)) % 23n));
+  await expect(hybrid.locator('#hybrid-dh-bytes')).toHaveText(dhBytes.toString('hex'));
   const inputs = Buffer.concat([Buffer.from(kemSecret!, 'hex'), dhBytes]);
   const expected = Buffer.from(hkdfSync('sha256', inputs, '', 'crypto-lab-key-exchange X25519MLKEM768 v1', 32)).toString('hex');
   await expect(hybrid.getByRole('button', { name: 'Copy educational combiner output to clipboard' })).toHaveAttribute('data-copy', expected);
