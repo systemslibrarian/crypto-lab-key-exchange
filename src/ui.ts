@@ -864,7 +864,7 @@ function renderEcdhPlayground(): HTMLElement {
 		<div class="ec-grid">
 			<div id="ec-output" class="kx-output" aria-live="polite"></div>
 			<div class="ec-plot-wrap">
-				<div id="ec-plot" role="img" aria-label="Plot of all 18 points on the demo curve plus the point at infinity, with G, a·G, b·G, and the shared point highlighted"></div>
+				<div id="ec-plot"></div>
 				<p id="ec-walk-step" class="ec-walk-step" aria-live="polite"></p>
 				<ul class="ec-legend" aria-label="Point legend">
 					<li><span class="ec-dot ec-dot--curve"></span>Other curve points</li>
@@ -1019,14 +1019,13 @@ function renderCurvePlot(
 	const sx = (x: number) => pad + (x / span) * (W - 2 * pad);
 	const sy = (y: number) => H - pad - (y / span) * (H - 2 * pad);
 
-	function classify(pt: ECPoint): string {
-		if (pt.x === curve.G.x && pt.y === curve.G.y) return 'ec-dot--g';
-		if (!r.A.infinity && pt.x === r.A.x && pt.y === r.A.y) return 'ec-dot--a';
-		if (!r.B.infinity && pt.x === r.B.x && pt.y === r.B.y) return 'ec-dot--b';
-		if (!r.sharedFromAlice.infinity && pt.x === r.sharedFromAlice.x && pt.y === r.sharedFromAlice.y)
-			return 'ec-dot--shared';
-		return 'ec-dot--curve';
-	}
+	const roles = [
+		{ name: 'G', className: 'ec-dot--g', point: curve.G },
+		{ name: 'A', className: 'ec-dot--a', point: r.A },
+		{ name: 'B', className: 'ec-dot--b', point: r.B },
+		{ name: 'shared point', className: 'ec-dot--shared', point: r.sharedFromAlice },
+	];
+	const overlaps: string[] = [];
 
 	const axes = `
 		<line class="ec-axis" x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" />
@@ -1040,9 +1039,15 @@ function renderCurvePlot(
 
 	const dots = points
 		.map((pt) => {
-			const cls = classify(pt);
-			const radius = cls === 'ec-dot--curve' ? 4 : 7;
-			return `<circle class="ec-svg-dot ${cls}" cx="${sx(pt.x)}" cy="${sy(pt.y)}" r="${radius}"><title>(${pt.x}, ${pt.y})</title></circle>`;
+			const matches = roles.filter(({ point }) => !point.infinity && point.x === pt.x && point.y === pt.y);
+			const coordinate = pointToString(pt);
+			const title = matches.length ? `${coordinate}: ${matches.map(({ name }) => name).join(', ')}` : coordinate;
+			if (matches.length > 1) overlaps.push(title);
+			const circles = matches.length
+				? matches.map(({ className }, i) =>
+					`<circle class="ec-svg-dot ${className}" r="${7 + (matches.length - 1 - i) * 2}" />`).join('')
+				: '<circle class="ec-svg-dot ec-dot--curve" r="4" />';
+			return `<g transform="translate(${sx(pt.x)}, ${sy(pt.y)})"><title>${title}</title>${circles}</g>`;
 		})
 		.join('');
 
@@ -1079,13 +1084,14 @@ function renderCurvePlot(
 	}
 
 	return `
-		<svg viewBox="0 0 ${W} ${H}" width="100%" role="presentation" focusable="false">
+		<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plot of the 18 finite points and the point at infinity. Colored rings mark the selected points." focusable="false">
 			${axes}
 			${dots}
 			${walkOverlay}
 			${infinityMarker}
 		</svg>
 		<p class="ec-plot-caption">${points.length} finite points + O. Curve = <code>y² = x³ + ${curve.a}x + ${curve.b} (mod ${curve.p})</code>.</p>
+		${overlaps.length ? `<p class="ec-plot-caption">Roles at the same point: ${overlaps.join("; ")}.</p>` : ''}
 	`;
 }
 

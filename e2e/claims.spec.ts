@@ -60,6 +60,34 @@ test('ECDH separates the field, encoded sizes and shared point', async ({ page }
   expect(scan.violations).toEqual([]);
 });
 
+test('ECDH shows all roles when their points coincide', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#ecdh');
+  const section = page.locator('#ecdh');
+  const alice = section.locator('#ec-a');
+  const bob = section.locator('#ec-b');
+  const plot = section.locator('#ec-plot');
+
+  await alice.fill('1');
+  await bob.fill('1');
+  await expect(section.locator('#ec-output strong')).toHaveText(['(5, 1)', '(5, 1)', '(5, 1)', '(5, 1)']);
+  await expect(plot.locator('.ec-svg-dot.ec-dot--g')).toHaveCount(1);
+  await expect(plot.locator('.ec-svg-dot.ec-dot--a')).toHaveCount(1);
+  await expect(plot.locator('.ec-svg-dot.ec-dot--b')).toHaveCount(1);
+  await expect(plot.locator('.ec-svg-dot.ec-dot--shared')).toHaveCount(1);
+  await expect(plot.getByText('Roles at the same point: (5, 1): G, A, B, shared point.')).toBeVisible();
+
+  await bob.fill('2');
+  await expect(plot.getByText('Roles at the same point: (5, 1): G, A; (6, 3): B, shared point.')).toBeVisible();
+  const scan = await new AxeBuilder({ page }).include('#ecdh')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+
+  await alice.fill('0');
+  await expect(plot).toBeHidden();
+  await expect(section.locator('#ec-output')).toContainText('Enter whole-number scalars');
+});
+
 test('noble AES agrees with WebCrypto AES-CBC first blocks for random keys', async ({ page }) => {
   await boot(page);
   const comparisons = await page.evaluate(async () => {
