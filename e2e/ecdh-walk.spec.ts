@@ -17,10 +17,14 @@ test('editing a scalar cancels the ECDH walk and makes it available again', asyn
   await walk.click();
   await expect(walk).toBeDisabled();
   await expect(status).toContainText('Hop 1 of 8');
+  const hopHistory = lesson.getByRole('group', { name: 'Walk coordinates in order' });
+  await hopHistory.getByText('Walk coordinates in order', { exact: true }).press('Enter');
+  await expect(hopHistory.getByRole('listitem')).toHaveCount(1);
   await alice.fill('4');
   await expect(walk).toBeEnabled();
   await expect(walk).not.toHaveAttribute('aria-busy', 'true');
   await expect(status).toBeEmpty();
+  await expect(hopHistory).toBeHidden();
   await page.clock.fastForward(10_000);
   await expect(status).toBeEmpty();
   await expect(result.locator('strong').filter({ hasText: '(0, 11)' })).toHaveCount(2);
@@ -28,6 +32,9 @@ test('editing a scalar cancels the ECDH walk and makes it available again', asyn
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await walk.click();
   await expect(status).toContainText('4·G = A = (3, 1)');
+  await expect(hopHistory.getByRole('listitem')).toHaveText([
+    '1·G = (5, 1)', '2·G = (6, 3)', '3·G = (10, 6)', '4·G = (3, 1)',
+  ]);
   await expect(walk).toBeEnabled();
 
   await alice.fill('0');

@@ -866,6 +866,10 @@ function renderEcdhPlayground(): HTMLElement {
 			<div class="ec-plot-wrap">
 				<div id="ec-plot"></div>
 				<p id="ec-walk-step" class="ec-walk-step" aria-live="polite"></p>
+				<details class="why-details" id="ec-walk-history" aria-labelledby="ec-walk-history-label" hidden>
+					<summary id="ec-walk-history-label">Walk coordinates in order</summary>
+					<ol id="ec-walk-points"></ol>
+				</details>
 				<ul class="ec-legend" aria-label="Point legend">
 					<li><span class="ec-dot ec-dot--curve"></span>Other curve points</li>
 					<li><span class="ec-dot ec-dot--g"></span>G = (5, 1)</li>
@@ -898,6 +902,8 @@ function renderEcdhPlayground(): HTMLElement {
 	const plot = section.querySelector<HTMLElement>('#ec-plot')!;
 	const walkBtn = section.querySelector<HTMLButtonElement>('#ec-walk')!;
 	const walkStep = section.querySelector<HTMLElement>('#ec-walk-step')!;
+	const walkHistory = section.querySelector<HTMLDetailsElement>('#ec-walk-history')!;
+	const walkPoints = section.querySelector<HTMLOListElement>('#ec-walk-points')!;
 
 	// Cancel pending hops and reset the control when the inputs change.
 	let walkTimer: number | null = null;
@@ -931,6 +937,8 @@ function renderEcdhPlayground(): HTMLElement {
 	function rerun(): void {
 		cancelWalk();
 		walkStep.textContent = '';
+		walkHistory.hidden = true;
+		walkPoints.replaceChildren();
 		const scalars = readScalars();
 		plot.hidden = scalars === null;
 		if (scalars === null) {
@@ -952,12 +960,19 @@ function renderEcdhPlayground(): HTMLElement {
 		const r = ecdh(c, a, b);
 		const seq = scalarWalk(a);
 		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		walkPoints.replaceChildren();
+		walkHistory.hidden = false;
 		walkBtn.disabled = true;
 		walkBtn.setAttribute('aria-busy', 'true');
 
 		const stepTo = (upto: number): void => {
 			// Redraw the plot with the walk path revealed up to `upto` hops.
 			plot.innerHTML = renderCurvePlot(c, r, seq, upto);
+			for (let i = walkPoints.children.length; i < upto; i++) {
+				const li = document.createElement('li');
+				li.textContent = `${i + 1}·G = ${pointToString(seq[i]!)}`;
+				walkPoints.append(li);
+			}
 			const pt = seq[upto - 1]!;
 			walkStep.textContent =
 				upto < a
