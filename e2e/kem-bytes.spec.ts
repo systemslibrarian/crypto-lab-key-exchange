@@ -34,11 +34,12 @@ test('KEM result bytes remain available after clipboard refusal', async ({ page 
   expect(scan.violations).toEqual([]);
 
   await kem.getByRole('button', { name: 'Run encapsulation' }).click();
-  await expect(ciphertext).toBeHidden();
+  await expect(details).toHaveJSProperty('open', true);
   await expect(copy).not.toHaveAttribute('data-copy', full!);
-  await details.getByText('Full ML-KEM result bytes', { exact: true }).press('Enter');
   await expect(ciphertext).toBeVisible();
   await expect(ciphertext).toHaveText((await copy.getAttribute('data-copy'))!);
+  await details.getByText('Full ML-KEM result bytes', { exact: true }).press('Enter');
+  await expect(ciphertext).toBeHidden();
 });
 
 test('KEM security wording describes a current belief and the observed behavior', async ({ page }) => {
@@ -49,5 +50,13 @@ test('KEM security wording describes a current belief and the observed behavior'
     .not.toContainText('✓ vs Large quantum computer');
   await expect(kem).toContainText('Secret Alice derives from the changed ciphertext');
   await expect(kem).toContainText('without an explicit failure flag');
+  const checks = kem.getByText('Input checks come first.').locator('..');
+  await expect(checks).toContainText('This panel generates the keys and ciphertext locally');
+  await expect(checks).toContainText('coefficient-range check for the encapsulation key');
+  await expect(checks).toContainText('checks the ciphertext length on every call');
+  await expect(checks).toContainText('hash of its embedded encapsulation key');
+  await expect(checks).toContainText('Implicit rejection still applies after those checks');
+  await expect(checks.getByRole('link')).toHaveAttribute('href', /NIST\.FIPS\.203\.pdf#page=45$/);
+
   await expect(page.locator('#mitm')).toContainText('The tiny group here offers no such secrecy.');
 });

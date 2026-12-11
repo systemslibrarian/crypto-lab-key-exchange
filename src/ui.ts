@@ -1172,6 +1172,7 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 		</div>
 		<p class="kx-footnote"><a href="https://doi.org/10.6028/NIST.FIPS.203">FIPS 203 § 1</a> describes ML-KEM as currently believed to resist large-scale quantum attacks. This browser run checks agreement and illustrates decapsulation behavior.</p>
 		<p class="kx-footnote">FIPS 203 requires an approved random bit generator for key generation and encapsulation. This demonstration uses browser randomness and displays shared keys for inspection. Production implementations also need appropriate key storage and erasure.</p>
+		<p class="kx-footnote"><strong>Input checks come first.</strong> This panel generates the keys and ciphertext locally. <a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=45">FIPS 203 §§ 7.2–7.3</a> specifies byte lengths and a coefficient-range check for the encapsulation key. Decapsulation checks the ciphertext length on every call and requires a checked decapsulation key, including its length and the hash of its embedded encapsulation key. Implicit rejection still applies after those checks.</p>
 		<div id="kem-output" class="kx-output" aria-live="polite"></div>
 	`;
 

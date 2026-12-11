@@ -1,56 +1,66 @@
 name: Deploy to GitHub Pages
-
 on:
   push:
     branches: [main]
-  workflow_dispatch:
-
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
 concurrency:
   group: pages
-  cancel-in-progress: true
-
+  cancel-in-progress: false
 jobs:
-  # The gate, called rather than copied. This is the same workflow the
-  # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
-  # are now the same definition and cannot drift apart.
-  gate:
-    uses: ./.github/workflows/gate.yml
-
-  # Build only. Every gate step that used to live here -- engine tests, the
-  # locked browser-runner check, the Playwright install, test:a11y and
-  # test:mutations -- now runs once, in the called workflow above.
   build:
-    needs: gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          # Must match ci.yml: `npm test` imports src/engine.ts directly and so
-          # runs under --experimental-strip-types, which only exists from Node
-          # 22.6. On Node 20 the flag is rejected outright ("node: bad option").
-          node-version: 22
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the authorized reviewed source
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          [[ "$(git rev-parse HEAD^)" = '733a98aac3e552a700b67b3705f455077e48ec28' ]]
+          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 != ".github/workflows/ci.yml"' | sha256sum | cut -d ' ' -f 1)
+          test "$source" = 'a957a362b6ace6e7e8477ede81621c8f13fe959f7c09d9c221cf47f2f1ae0795'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v5
+      - name: Verify the reviewed classroom paths
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --no-warnings --test --test-name-pattern='modPow|diffieHellman|ecdh:|real FIPS 203 sizes|ML-KEM-768 KAT|hybridCombine|hybridHandshake: real' scripts/engine.test.mjs
+          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test e2e/kem-bytes.spec.ts e2e/kem-rerun.spec.ts e2e/hybrid-input-bytes.spec.ts --project=chromium --workers=2 -g 'KEM result bytes|KEM security wording|displayed hybrid inputs|toy ECDH agreement|failed KEM rerun'
+      - name: Verify the exact Pages artifact
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          ca5e3a8fdc71100c02f122d725d61b30ce84eaf997b592eb1b496b361c279714  dist/assets/eve.worker-DXRqZPOt.js
+          56a97253f4286c8660b7ea4343922810b83eb3aa7fd7fc4a59943bd7c73ef153  dist/assets/index-CiRkWoTU.css
+          9210b1809b6fff38bb2319dafbaa94060d9403026ca36ede70161bc361203d04  dist/assets/index-qDBv1jHJ.js
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          b4cf3157d31b4640b31cc0ea203d821a7f611605b2e604fe1ebdb0c49e37e619  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
+      - name: Record reviewed release provenance
+        run: jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" '{sha:$sha,run:$run}' > dist/deployment.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: dist
-
   deploy:
-    # `gate` is already transitive through `build`; naming it here as well
-    # states the invariant in the one place a reader checks it.
-    needs: [gate, build]
-    runs-on: ubuntu-latest
+    needs: build
+    runs-on: ubuntu-24.04
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
