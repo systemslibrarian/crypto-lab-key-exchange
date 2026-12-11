@@ -28,13 +28,20 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
   await expect(calculator.getByText('The confidentiality hedge applies under those protocol assumptions.', { exact: false })).toBeVisible();
   await expect(kem).toContainText('secrets agree: ✓');
   await expect(hybrid).toContainText('Combiner output = HKDF-SHA256');
+  const fullBytes = kem.locator('#kem-full-bytes');
+  const summary = fullBytes.getByText('Full ML-KEM result bytes');
+  await summary.press('Enter');
+  await expect(fullBytes).toHaveJSProperty('open', true);
+  const initialSecret = await fullBytes.locator('#kem-bob-bytes').textContent();
   await dhExponent.fill('');
   await expect(chip).toHaveText('waiting for DH half');
   await expect(kemChip).toHaveClass(/hybrid-half-val--set/);
 
   await page.evaluate(() => document.dispatchEvent(new Event('test-randomness-failure')));
-  await encapsulate.click();
+  await encapsulate.press('Enter');
   await expect(kem).toContainText('Encapsulation failed: Simulated classroom randomness error');
+  await expect(fullBytes).toHaveCount(0);
+  await expect(encapsulate).toBeFocused();
   await expect(chip).toHaveText('waiting for DH half');
   await expect(kemChip).toHaveText('no current result');
   await expect(kemChip).not.toHaveClass(/hybrid-half-val--set/);
@@ -44,9 +51,12 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
 
   await dhExponent.fill('');
   await page.evaluate(() => document.dispatchEvent(new Event('test-randomness-restored')));
-  await encapsulate.click();
+  await encapsulate.press('Enter');
   await expect(encapsulate).toBeEnabled();
+  await expect(encapsulate).toBeFocused();
   await expect(kem).toContainText('secrets agree: ✓');
+  await expect(fullBytes).toHaveJSProperty('open', true);
+  await expect(fullBytes.locator('#kem-bob-bytes')).not.toHaveText(initialSecret!);
   await expect(chip).toHaveText('waiting for DH half');
   await expect(kemChip).toHaveClass(/hybrid-half-val--set/);
   await dhExponent.fill('7');
@@ -63,4 +73,10 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
   const { violations } = await new AxeBuilder({ page }).include('#kem-output').include('#hybrid')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(violations).toEqual([]);
+
+  await summary.press('Enter');
+  await expect(fullBytes).toHaveJSProperty('open', false);
+  await encapsulate.press('Enter');
+  await expect(kem).toContainText('secrets agree: ✓');
+  await expect(fullBytes).toHaveJSProperty('open', false);
 });

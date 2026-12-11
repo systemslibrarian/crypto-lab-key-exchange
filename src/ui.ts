@@ -1177,8 +1177,10 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 
 	const btn = section.querySelector<HTMLButtonElement>('#kem-run')!;
 	const output = section.querySelector<HTMLElement>('#kem-output')!;
+	let fullBytesOpen = false;
 
 	async function run(): Promise<void> {
+		fullBytesOpen = output.querySelector<HTMLDetailsElement>('#kem-full-bytes')?.open ?? fullBytesOpen;
 		btn.disabled = true;
 		btn.setAttribute('aria-busy', 'true');
 		output.setAttribute('aria-busy', 'true');
@@ -1187,7 +1189,7 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 		window.dispatchEvent(new CustomEvent('kx-state-changed'));
 		try {
 			const r = await mlkemEncapsulateDemo();
-			output.innerHTML = renderKemResult(r);
+			output.innerHTML = renderKemResult(r, fullBytesOpen);
 			if (r.agree) {
 				state.kem = r.aliceSecret;
 				window.dispatchEvent(new CustomEvent('kx-state-changed'));
@@ -1209,7 +1211,7 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 	return section;
 }
 
-function renderKemResult(r: KemResult): string {
+function renderKemResult(r: KemResult, fullBytesOpen: boolean): string {
 	return `
 		<div class="kx-grid">
 			<div class="kx-side">
@@ -1232,7 +1234,7 @@ function renderKemResult(r: KemResult): string {
 		</div>
 		<p class="kx-footnote">FIPS 203 implicit rejection returns a fallback secret without an explicit failure flag. This panel compares the two secrets for teaching. A communicating protocol must authenticate or confirm the resulting key.</p>
 
-		<details class="why-details" id="kem-full-bytes">
+		<details class="why-details" id="kem-full-bytes"${fullBytesOpen ? ' open' : ''}>
 			<summary>Full ML-KEM result bytes</summary>
 			<div class="kx-side">
 				<p class="mono-inline">Bob’s shared secret (32 bytes): <code id="kem-bob-bytes">${r.bobSecret}</code></p>
