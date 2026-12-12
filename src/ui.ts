@@ -1635,7 +1635,7 @@ function renderDeployments(): HTMLElement {
 			<div>
 				<p class="section-kicker">Section · 9</p>
 				<h2 id="production-heading">Production today</h2>
-				<p class="panel-copy">Where hybrid X25519+ML-KEM is actually running, with sources you can verify.</p>
+				<p class="panel-copy">Examples of hybrid key establishment in TLS and messaging, with sources for each deployment.</p>
 			</div>
 		</div>
 		<div class="reuse-grid">${cards}</div>

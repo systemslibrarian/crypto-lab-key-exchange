@@ -73,7 +73,7 @@ export const GENERATIONS: Generation[] = [
 			'Not Diffie–Hellman at all. A Key Encapsulation Mechanism: Bob encapsulates to Alice’s public key and derives a ciphertext and a shared secret. Alice decapsulates the ciphertext with her secret key. Different shape, same end state — both parties hold the same key.',
 		hardProblem:
 			'Module Learning-With-Errors (Module-LWE) over polynomial rings. Conjectured hard for both classical and quantum adversaries.',
-		keySize: '~800–1568-byte public keys and ciphertexts depending on parameter set (ML-KEM-512/768/1024).',
+		keySize: 'Encapsulation key / ciphertext sizes: ML-KEM-512, 800 / 768 bytes; ML-KEM-768, 1184 / 1088 bytes; ML-KEM-1024, 1568 / 1568 bytes. Source: FIPS 203, Table 3.',
 		drove:
 			'Harvest now, decrypt later. If an observer records the public handshake and ciphertext from a session whose keys rely only on X25519, a future quantum computer capable of breaking that exchange could put the data at risk. NIST selected Kyber in July 2022 and published its standardized derivative as ML-KEM in FIPS 203 in August 2024.',
 		threat:
@@ -209,7 +209,7 @@ export const DEPLOYMENTS: Deployment[] = [
 	{
 		name: 'Apple iMessage',
 		year: 2024,
-		what: 'PQ3 protocol — hybrid P-256 ECDH + Kyber-1024 key establishment (Kyber-768 on each rekey), plus post-compromise security via continuous rekeying. Kyber is the pre-standard lineage of FIPS 203 ML-KEM, not the TLS group X25519MLKEM768.',
+		what: 'Apple’s launch description of PQ3 pairs P-256 ECDH with Kyber-1024 for initial key establishment. Each message gets a new key, and a separate periodic Kyber-768 ratchet adds fresh post-quantum key material for recovery after compromise. PQ3 is a messaging protocol with its own key schedule.',
 		url: 'https://security.apple.com/blog/imessage-pq3/',
 	},
 	{
