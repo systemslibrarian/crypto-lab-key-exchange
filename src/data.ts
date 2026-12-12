@@ -330,7 +330,7 @@ export const GLOSSARY: GlossaryEntry[] = [
 	},
 	{
 		term: 'ECDLP',
-		def: 'Elliptic-Curve Discrete Logarithm Problem. Given points P and k·P on a curve, recover k. The hardness assumption underlying every elliptic-curve cryptosystem.',
+		def: 'Elliptic-Curve Discrete Logarithm Problem. Given points P and k·P on a curve, recover k. Elliptic-curve Diffie–Hellman uses the related shared-point problem. Security assumptions depend on the construction and the chosen group.',
 	},
 	{
 		term: 'Module-LWE',

@@ -601,11 +601,15 @@ function renderMitm(): HTMLElement {
 	const relayOut = section.querySelector<HTMLElement>('#mitm-relay-output')!;
 	const pairingOut = section.querySelector<HTMLElement>('#pairing-output')!;
 	const pairingBtns = section.querySelectorAll<HTMLButtonElement>('[data-pairing]');
+	let relayRevision = 0;
+
+	function clearRelayResult(): void {
+		relayRevision++;
+		relayOut.replaceChildren();
+	}
 
 	function rerun(): void {
-		// Any parameter change invalidates a previous relay run — clear it rather
-		// than leave numbers on screen that no longer belong to these inputs.
-		relayOut.innerHTML = '';
+		clearRelayResult();
 		const p = clampInt(inputs.p.value, 3, 9973, 23);
 		const g = clampInt(inputs.g.value, 2, p - 1, 5);
 		const a = clampInt(inputs.a.value, 1, p - 1, 6);
@@ -654,9 +658,9 @@ function renderMitm(): HTMLElement {
 				<dt>Bob's secret matches what Eve has</dt>
 				<dd class="${matchBob ? 'scenario-status--invalid' : 'scenario-status--valid'}">${matchBob ? '✗ Eve can decrypt Bob→Alice' : '✓ Mismatch (good for Bob)'}</dd>
 				<dt>Alice and Bob computed the same secret</dt>
-				<dd class="${aliceBob ? 'scenario-status--valid' : 'scenario-status--invalid'}">${aliceBob ? '✓ Same (degenerate case — try different e₁, e₂)' : '✗ Different secrets — they are talking to Eve, not each other'}</dd>
+				<dd class="${aliceBob ? '' : 'scenario-status--invalid'}">${aliceBob ? 'Same numerical value. Agreement alone does not authenticate either peer.' : '✗ Different secrets — they are talking to Eve, not each other'}</dd>
 			</dl>
-			<p class="kx-footnote"><strong>What the signature covers.</strong> Alice starts with Bob’s trusted Ed25519 verification key and checks a signature on his share. Bob does not authenticate Alice, and this signature does not bind the full exchange. In certificate-based TLS 1.3, CertificateVerify signs a context string and the handshake transcript hash.</p>
+			<p class="kx-footnote"><strong>What the signature covers.</strong> Alice starts with Bob’s trusted Ed25519 verification key and checks a signature on his share. Bob does not authenticate Alice, and this signature does not bind the full exchange. Real protocols bind more context. For example, in the SSH transport exchange, the server signs an exchange hash covering both DH shares, the host key, both version strings, both key-exchange initialization messages, and the DH shared secret. See <a href="https://www.rfc-editor.org/rfc/rfc4253.html#section-8">RFC 4253 §8</a>.</p>
 		`;
 	}
 
@@ -670,6 +674,8 @@ function renderMitm(): HTMLElement {
 		const b = clampInt(inputs.b.value, 1, p - 1, 15);
 		const e1 = clampInt(inputs.e1.value, 1, p - 1, 4);
 		const e2 = clampInt(inputs.e2.value, 1, p - 1, 11);
+		clearRelayResult();
+		const revision = relayRevision;
 		btn.disabled = true;
 		btn.setAttribute('aria-busy', 'true');
 		try {
@@ -685,9 +691,13 @@ function renderMitm(): HTMLElement {
 				substitute: true,
 				tamper: tamperInput.checked,
 			});
-			relayOut.innerHTML = renderRelayResult(r);
+			if (revision === relayRevision) relayOut.innerHTML = renderRelayResult(r);
 		} catch (err) {
-			relayOut.innerHTML = `<p class="scenario-status--invalid">Relay failed: ${(err as Error).message}</p>`;
+			if (revision === relayRevision) {
+				const error = el('p', 'scenario-status--invalid');
+				error.textContent = `Relay failed: ${(err as Error).message}`;
+				relayOut.replaceChildren(error);
+			}
 		} finally {
 			btn.disabled = false;
 			btn.removeAttribute('aria-busy');
@@ -717,6 +727,8 @@ function renderMitm(): HTMLElement {
 	}
 
 	Object.values(inputs).forEach((i) => i.addEventListener('input', rerun));
+	msgInput.addEventListener('input', clearRelayResult);
+	tamperInput.addEventListener('change', clearRelayResult);
 	rerun();
 	return section;
 }
