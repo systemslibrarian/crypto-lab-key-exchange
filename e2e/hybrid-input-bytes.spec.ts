@@ -6,6 +6,10 @@ test('displayed hybrid inputs reproduce the classroom result', async ({ page }) 
   await page.setViewportSize({ width: 380, height: 900 });
   await page.goto('./#hybrid');
   const hybrid = page.locator('#hybrid');
+  const diagram = hybrid.getByRole('group', { name: 'Classroom combiner input order' });
+  await expect(diagram.locator('.hybrid-half-label')).toHaveText([
+    'First input · post-quantum', 'Second input · classical', 'HKDF',
+  ]);
   const kem = hybrid.locator('#hybrid-kem-bytes');
   const dh = hybrid.locator('#hybrid-dh-bytes');
   const result = hybrid.locator('#hybrid-result-bytes');

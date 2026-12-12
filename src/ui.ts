@@ -1280,17 +1280,17 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 				<p class="panel-copy">Combine the ML-KEM secret with the four-byte toy DH value using labelled HKDF-SHA256. The page displays both inputs and the 32-byte output so you can check the derivation. The TLS example below explains the separate protocol’s confidentiality hedge.</p>
 			</div>
 		</div>
-		<div class="hybrid-halves" role="group" aria-label="Where the two halves come from">
-			<div class="hybrid-half hybrid-half--dh">
-				<p class="hybrid-half-label">Classical half</p>
-				<p class="hybrid-half-src">DH shared secret · from § 2 Diffie–Hellman</p>
-				<p class="mono-inline hybrid-half-val" id="hybrid-dh-chip">—</p>
-			</div>
-			<div class="hybrid-arrow" aria-hidden="true">＋</div>
+		<div class="hybrid-halves" role="group" aria-label="Classroom combiner input order">
 			<div class="hybrid-half hybrid-half--kem">
-				<p class="hybrid-half-label">Post-quantum half</p>
+				<p class="hybrid-half-label">First input · post-quantum</p>
 				<p class="hybrid-half-src">ML-KEM-768 secret · from § 5 KEM</p>
 				<p class="mono-inline hybrid-half-val" id="hybrid-kem-chip">—</p>
+			</div>
+			<div class="hybrid-arrow" aria-hidden="true">＋</div>
+			<div class="hybrid-half hybrid-half--dh">
+				<p class="hybrid-half-label">Second input · classical</p>
+				<p class="hybrid-half-src">DH shared secret · from § 2 Diffie–Hellman</p>
+				<p class="mono-inline hybrid-half-val" id="hybrid-dh-chip">—</p>
 			</div>
 			<div class="hybrid-arrow" aria-hidden="true">→</div>
 			<div class="hybrid-half hybrid-half--out">
