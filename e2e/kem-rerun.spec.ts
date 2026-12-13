@@ -62,7 +62,7 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
   await dhExponent.fill('7');
   await expect(hybrid).toContainText('Combiner output = HKDF-SHA256');
 
-  const kemSecret = await kem.getByRole('button', { name: 'Copy secret to clipboard' }).last().getAttribute('data-copy');
+  const kemSecret = await kem.getByRole('button', { name: 'Copy Alice’s recovered secret to clipboard', exact: true }).getAttribute('data-copy');
   expect(kemSecret).toMatch(/^[0-9a-f]{64}$/);
   const dhBytes = Buffer.alloc(4);
   dhBytes.writeUInt32BE(Number((5n ** (7n * 15n)) % 23n));

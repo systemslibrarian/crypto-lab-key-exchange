@@ -1231,13 +1231,13 @@ function renderKemResult(r: KemResult, fullBytesOpen: boolean): string {
 			<div class="kx-side">
 				<p class="hero-metric-label">Bob (encapsulator)</p>
 				<p class="mono-inline">encaps to Alice’s public key (${r.publicKeyLen.toLocaleString()} B)</p>
-				<p class="mono-inline">secret = <strong>${shortHex(r.bobSecret)}</strong> ${copyChip(r.bobSecret, 'secret')}</p>
+				<p class="mono-inline">secret = <strong>${shortHex(r.bobSecret)}</strong> ${copyChip(r.bobSecret, 'Bob’s shared secret')}</p>
 				<p class="mono-inline">ciphertext → Alice (${r.ciphertextLen.toLocaleString()} B) = <strong>${shortHex(r.ciphertext)}</strong> ${copyChip(r.ciphertext, 'ciphertext')}</p>
 			</div>
 			<div class="kx-side">
 				<p class="hero-metric-label">Alice (decapsulator)</p>
 				<p class="mono-inline">decaps the actual ciphertext</p>
-				<p class="mono-inline">recovered secret = <strong>${shortHex(r.aliceSecret)}</strong> ${copyChip(r.aliceSecret, 'secret')}</p>
+				<p class="mono-inline">recovered secret = <strong>${shortHex(r.aliceSecret)}</strong> ${copyChip(r.aliceSecret, 'Alice’s recovered secret')}</p>
 				<p class="mono-inline mono-status ${r.agree ? 'mono-status--ok' : 'mono-status--bad'}">secrets agree: ${r.agree ? '✓' : '✗'}</p>
 			</div>
 		</div>

@@ -26,7 +26,12 @@ test('KEM result bytes remain available after clipboard refusal', async ({ page 
 
   const shared = await details.locator('#kem-bob-bytes').textContent();
   expect(shared).toMatch(/^[0-9a-f]{64}$/);
-  await expect(details.locator('#kem-alice-bytes')).toHaveText(shared!);
+  const alice = details.locator('#kem-alice-bytes');
+  await expect(alice).toHaveText(shared!);
+  await expect(kem.getByRole('button', { name: 'Copy Bob’s shared secret to clipboard', exact: true }))
+    .toHaveAttribute('data-copy', shared!);
+  await expect(kem.getByRole('button', { name: 'Copy Alice’s recovered secret to clipboard', exact: true }))
+    .toHaveAttribute('data-copy', (await alice.innerText()));
   await expect(page.locator('#hybrid-kem-bytes')).toHaveText(shared!);
   expect(await kem.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   const scan = await new AxeBuilder({ page }).include('#kem')
