@@ -116,9 +116,9 @@ What is tested, what is intentionally not tested, and how to run each:
 | Merkle review regressions | `npm test` | Exhaustive index/check separation, enumeration of independent search-cost distributions, and instrumented AES-call accounting. Mutation-report fixtures reject zero tests, browser crashes, setup failures, timeouts, signals, skips, retries, and unrelated assertions. |
 | Merkle verdict mutations | `npm run test:mutations` | Ten concrete patches in `mutations/ledger.json`; requires a clean committed tree. Each must compile, move the JavaScript bundle hash, and fail an assertion in its exact owning test, with a green control and `--retries=0`. Restoration rebuilds the original bundle and reruns the green owning test even when the mutant fails unexpectedly. Both CI and deployment enforce this gate. |
 | Accessibility audit | `npm run axe` | axe-core WCAG 2.1 A/AA against six configurations (3 viewport widths × 2 themes). Currently zero violations. |
-| Full local CI pass | `npm run verify` | Runs `build` + `test` and then expects you to run `smoke` / `axe` against a `preview` server. (CI runs all of them automatically on every push and PR.) |
+| Local build, unit, smoke, and axe checks | `npm run verify` | Builds and tests, then runs smoke and axe against a preview server you start on port 4659. The hosted gate also runs the Playwright exhibit suite and the mutation suite. |
 
-Additional scripts: `npm run build` (type-check + production build to `dist/`) and `npm run preview` (serve the built `dist/` locally). No environment variables, no API keys, no servers — everything runs client-side in the browser.
+For the local `verify` sequence, run `npm ci`, `npx playwright install chromium`, and `npm run build` first. In one terminal, start `npm run preview -- --port 4659 --strictPort` and leave it running while you run `npm run verify` in a second terminal. Stop that preview before a separate `npm run test:a11y` so Playwright can start its own preview. The published lesson runs client-side without API keys.
 
 What is **not** tested, by design:
 - The visual appearance of the EC curve plot (only the count of finite points and the highlight classification is asserted).

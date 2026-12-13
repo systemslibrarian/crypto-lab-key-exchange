@@ -50,6 +50,10 @@ test('KEM security wording describes a current belief and the observed behavior'
     .not.toContainText('✓ vs Large quantum computer');
   await expect(kem).toContainText('Secret Alice derives from the changed ciphertext');
   await expect(kem).toContainText('without an explicit failure flag');
+  const classroomKeys = kem.getByText('Classroom keys only.').locator('..');
+  await expect(classroomKeys).toBeVisible();
+  await expect(classroomKeys).toContainText('Rerunning clears the previous display');
+  await expect(classroomKeys).toContainText('does not guarantee that old copies are erased from memory');
   const checks = kem.getByText('Input checks come first.').locator('..');
   await expect(checks).toContainText('This panel generates the keys and ciphertext locally');
   await expect(checks).toContainText('coefficient-range check for the encapsulation key');
