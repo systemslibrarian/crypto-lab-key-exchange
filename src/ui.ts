@@ -1626,7 +1626,7 @@ function renderDeployments(): HTMLElement {
 			<p class="hero-metric-label">${d.year}</p>
 			<h3>${d.name}</h3>
 			<p class="panel-copy">${d.what}</p>
-			<p class="panel-copy"><a class="deployment-link" href="${d.url}" target="_blank" rel="noopener noreferrer">Source ↗</a></p>
+			<p class="panel-copy"><a class="deployment-link" href="${d.url}" target="_blank" rel="noopener noreferrer" aria-label="Source for ${d.name}">Source ↗</a></p>
 		</article>
 	`,
 	).join('');

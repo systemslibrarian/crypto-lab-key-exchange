@@ -16,3 +16,19 @@ test('ML-KEM sizes and PQ3 refresh scope are explicit', async ({ page }) => {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
 });
+
+test('deployment examples distinguish TLS legs and launch scope', async ({ page }) => {
+  await page.goto('./#production');
+  const production = page.getByRole('region', { name: 'Production today' });
+  const cloudflare = production.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Cloudflare' }) });
+  const aws = production.getByRole('article').filter({ has: page.getByRole('heading', { name: 'AWS KMS' }) });
+
+  await expect(cloudflare).toContainText('October 2022');
+  await expect(cloudflare).toContainText('visitor-to-Cloudflare TLS 1.3');
+  await expect(cloudflare).toContainText('compatible client');
+  await expect(cloudflare).toContainText('September 2023');
+  await expect(cloudflare).toContainText('compatible origin servers');
+  await expect(cloudflare.getByRole('link', { name: 'Source for Cloudflare' }))
+    .toHaveAttribute('href', 'https://blog.cloudflare.com/post-quantum-to-origins/');
+  await expect(aws).toContainText('non-FIPS endpoints in the standard AWS partition');
+});

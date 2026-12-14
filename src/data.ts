@@ -182,7 +182,7 @@ export const HISTORY: HistoryEvent[] = [
 		year: 2024,
 		kind: 'standard',
 		title: 'FIPS 203 (ML-KEM)',
-		body: 'NIST publishes FIPS 203 standardising ML-KEM (Kyber). Hybrid key agreement was already shipping on the Kyber drafts — Cloudflare in 2022, Signal PQXDH in 2023, Apple iMessage PQ3 in February 2024 — and the TLS group X25519MLKEM768 follows: Chrome 131 in 2024, AWS KMS in April 2025.',
+		body: 'NIST publishes FIPS 203 standardising ML-KEM (Kyber). Hybrid key agreement was already shipping on the Kyber drafts — Cloudflare’s visitor-facing TLS beta in 2022, Signal PQXDH in 2023, Apple iMessage PQ3 in February 2024 — and the TLS group X25519MLKEM768 follows: Chrome 131 in 2024, AWS KMS in April 2025.',
 	},
 ];
 
@@ -197,8 +197,8 @@ export const DEPLOYMENTS: Deployment[] = [
 	{
 		name: 'Cloudflare',
 		year: 2022,
-		what: 'Post-quantum hybrid key agreement on by default for all websites and APIs served through Cloudflare — X25519Kyber768Draft00 in the October 2022 post, X25519MLKEM768 later; client and server.',
-		url: 'https://blog.cloudflare.com/post-quantum-for-all/',
+		what: 'In October 2022, Cloudflare enabled draft X25519+Kyber by default as a beta for visitor-to-Cloudflare TLS 1.3. Negotiation required a compatible client. In September 2023, Cloudflare announced a separate rollout for outbound connections to compatible origin servers.',
+		url: 'https://blog.cloudflare.com/post-quantum-to-origins/',
 	},
 	{
 		name: 'Google Chrome',
@@ -221,7 +221,7 @@ export const DEPLOYMENTS: Deployment[] = [
 	{
 		name: 'AWS KMS',
 		year: 2025,
-		what: 'Announced 7 April 2025: KMS, ACM, and Secrets Manager endpoints support ML-KEM for hybrid post-quantum key agreement, benchmarked as X25519MLKEM768.',
+		what: 'On 7 April 2025, AWS announced hybrid ML-KEM support for KMS, ACM, and Secrets Manager at non-FIPS endpoints in the standard AWS partition. Clients needed compatible TLS support to negotiate the hybrid group.',
 		url: 'https://aws.amazon.com/blogs/security/ml-kem-post-quantum-tls-now-supported-in-aws-kms-acm-and-secrets-manager/',
 	},
 ];

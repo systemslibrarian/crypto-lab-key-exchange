@@ -57,7 +57,7 @@ The page is one long scrollable lesson with a sticky scroll-spy nav at the top. 
 - **The Signal Protocol** builds X3DH and the Double Ratchet on X25519.
 - **WireGuard** uses X25519 in its Noise-based handshake.
 - **ML-KEM** (FIPS 203) is NIST's standardized post-quantum KEM.
-- **Hybrid X25519MLKEM768** is deployed in TLS 1.3 by Chrome and Cloudflare for the migration period.
+- **Hybrid X25519MLKEM768** is deployed in TLS 1.3 by Chrome and Cloudflare. Cloudflare’s [October 2022 beta](https://blog.cloudflare.com/post-quantum-for-all/) used a draft X25519+Kyber group on the visitor-facing connection and needed compatible clients. Its [September 2023 announcement](https://blog.cloudflare.com/post-quantum-to-origins/) describes the separate rollout from Cloudflare to origin servers.
 
 ## How to Run Locally
 
