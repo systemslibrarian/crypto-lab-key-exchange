@@ -32,3 +32,18 @@ test('deployment examples distinguish TLS legs and launch scope', async ({ page 
     .toHaveAttribute('href', 'https://blog.cloudflare.com/post-quantum-to-origins/');
   await expect(aws).toContainText('non-FIPS endpoints in the standard AWS partition');
 });
+
+test('the timeline distinguishes Dual_EC_DRBG concerns from NIST’s removal', async ({ page }) => {
+  await page.setViewportSize({ width: 380, height: 900 });
+  await page.goto('./#history');
+  const history = page.locator('#history');
+  const row = history.locator('.hist-item').filter({ hasText: 'Dual_EC_DRBG' });
+  await expect(row).toContainText('2013');
+  await expect(row).toContainText('concern about a potential backdoor');
+  await expect(row).toContainText('removed it from SP 800-90A in the 2015 revision');
+  await expect(page.getByRole('link', { name: 'SP 800-90A Rev. 1 removes Dual_EC_DRBG', exact: true }))
+    .toHaveAttribute('href', 'https://csrc.nist.gov/news/2015/nist-computer-security-released-the-nist-sp-800-90');
+  const scan = await new AxeBuilder({ page }).include('#history')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});

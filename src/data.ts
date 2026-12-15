@@ -57,10 +57,10 @@ export const GENERATIONS: Generation[] = [
 		mechanic:
 			'X25519 performs scalar multiplication on Curve25519. Its ladder uses the same sequence of field operations for every secret scalar. Actual timing and leakage depend on the implementation.',
 		hardProblem:
-			'ECDLP on Curve25519 — chosen with rigid, verifiable parameters to rule out the suspicion of back-door curves.',
+			'ECDLP on Curve25519, whose published design explains the criteria used to choose its parameters.',
 		keySize: '32-byte public keys, 32-byte shared secrets. Hard-coded; no agility, no parameter negotiation.',
 		drove:
-			'NIST P-curves’ history (and Dual_EC_DRBG fallout) created demand for transparently-chosen curves with side-channel-resistant implementations. TLS 1.3 names no default group: RFC 9846 § 9.1 requires support for secp256r1 (NIST P-256) and says implementations SHOULD support X25519.',
+			'Curve25519 was published in 2006 with an explicit parameter rationale. The later Dual_EC_DRBG controversy renewed attention to how cryptographic parameters are chosen. TLS 1.3 names no default group: RFC 9846 § 9.1 requires support for secp256r1 (NIST P-256) and says implementations SHOULD support X25519.',
 		threat:
 			'Still ECDLP under the hood; still broken by Shor on a large quantum computer.',
 		usesPqKem: false,
@@ -157,8 +157,8 @@ export const HISTORY: HistoryEvent[] = [
 	{
 		year: 2013,
 		kind: 'attack',
-		title: 'Dual_EC_DRBG backdoor revealed',
-		body: 'Snowden disclosures confirm long-suspected back-door in NIST’s Dual_EC random number generator, accelerating adoption of transparently-chosen curves like Curve25519 and Ed25519.',
+		title: 'NIST advises against Dual_EC_DRBG',
+		body: 'In 2013, reporting on leaked documents renewed concern about a potential backdoor in the published Dual_EC_DRBG parameters. NIST advised against using the generator and removed it from SP 800-90A in the 2015 revision.',
 	},
 	{
 		year: 2016,
@@ -269,6 +269,13 @@ export const REFERENCES: Reference[] = [
 		title: 'Curve25519: New Diffie-Hellman Speed Records',
 		venue: 'PKC 2006',
 		url: 'https://cr.yp.to/ecdh/curve25519-20060209.pdf',
+	},
+	{
+		authors: 'NIST',
+		year: 2015,
+		title: 'SP 800-90A Rev. 1 removes Dual_EC_DRBG',
+		venue: 'Computer Security Resource Center',
+		url: 'https://csrc.nist.gov/news/2015/nist-computer-security-released-the-nist-sp-800-90',
 	},
 	{
 		authors: 'NIST',
