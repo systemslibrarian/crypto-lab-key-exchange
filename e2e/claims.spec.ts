@@ -133,6 +133,19 @@ test('displayed work formulas equal independently recomputed values', async ({ p
   await expect(page.locator('#puzzle-eve-formula')).toHaveText('((L + 1) / 2) × ((|K| + 1) / 2)');
 });
 
+test('the default Merkle control reports only the observed table matches', async ({ page }) => {
+  await boot(page);
+  const verdict = page.locator('#puzzle-table-verdict');
+  await expect(verdict.locator('strong')).toHaveText('CONTROL PASSED — table matches 0 puzzles in this run');
+  await expect(verdict).toContainText("This result measures only that table's matches.");
+  await expect(verdict).toContainText('only a quadratic work gap in this model');
+  const scan = await new AxeBuilder({ page })
+    .include('#puzzle-table-verdict')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('salted table rejects shared-prefix reuse; BROKEN appears only in textbook mode', async ({ page }) => {
   await boot(page);
   await expect(page.locator('#puzzle-textbook')).not.toBeChecked();

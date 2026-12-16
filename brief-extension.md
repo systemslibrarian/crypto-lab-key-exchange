@@ -201,7 +201,8 @@ scheme is "completely insecure against a quantum adversary".
 - **Eve recovers s (salted):** ALARM with icon: "RECOVERED BY THE EAVESDROPPER — after N
   operations (≈ L× Bob's)". Never green.
 - **Textbook-form table attack:** ALARM, "BROKEN".
-- **Salted table attempt:** SAFE, "table matches 0 puzzles — puzzles are independent".
+- **Salted table comparison:** "CONTROL PASSED — table matches 0 puzzles in this run".
+  This verdict reports the tested table's matches. The model still has a quadratic work gap.
 - Never colour alone; check grayscale and deuteranopia.
 
 ## EDGE CASES

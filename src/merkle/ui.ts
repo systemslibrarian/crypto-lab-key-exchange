@@ -352,7 +352,7 @@ export function renderPuzzles(): HTMLElement {
 					? 'puzzle-verdict puzzle-verdict--safe'
 					: 'puzzle-verdict puzzle-verdict--alarm';
 				tableVerdict.innerHTML = result.matches === 0
-					? `<strong>SAFE — table matches 0 puzzles — puzzles are independent</strong><span>The same ${formatCount(result.tableOps)}-entry zero-prefix table was tried against all ${formatCount(result.lookupOps)} shuffled puzzles.</span>`
+					? `<strong>CONTROL PASSED — table matches 0 puzzles in this run</strong><span>The ${formatCount(result.tableOps)}-entry zero-prefix table was checked against all ${formatCount(result.lookupOps)} shuffled puzzles. This result measures only that table's matches. The puzzles still offer only a quadratic work gap in this model.</span>`
 					: `<strong>TABLE MATCH — zero-prefix table matched ${formatCount(result.matches)} salted puzzles</strong><span>Independent random prefixes or check values can collide by chance; this run did not pass the zero-match control.</span>`;
 				status.textContent = `Built and shuffled ${formatCount(p.count)} independent-prefix puzzles in memory.`;
 			}
