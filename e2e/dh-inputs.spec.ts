@@ -40,6 +40,12 @@ test('invalid DH inputs retire arithmetic and the classical hybrid half', async 
   await a.fill('7');
   await expect(result).toContainText('Both sides agree');
   await expect(chip).toHaveText('15');
+  const signatureScope = page.locator('#mitm-signature-scope');
+  await expect(signatureScope).toBeVisible();
+  await expect(signatureScope).toContainText('Bob does not authenticate Alice.');
+  await expect(signatureScope).toContainText('This comparison checks one substituted share.');
+  await expect(signatureScope.getByRole('link', { name: 'RFC 4253 §8' })).toHaveAttribute('href', /#section-8$/);
+  await expect(page.locator('#mitm-relay-output')).toBeEmpty();
   // For p = 23 and g = 22, odd exponents yield the boundary share 22.
   await g.fill('22');
   await expect(chip).toHaveText('22');
@@ -71,7 +77,7 @@ test('invalid DH inputs retire arithmetic and the classical hybrid half', async 
   await expect(hybridShare).toContainText('1,120 bytes');
 
   await page.evaluate(() => document.dispatchEvent(new Event('restore-original-randomness')));
-  const scan = await new AxeBuilder({ page }).include('#dh').include('#hybrid-output').include('.decision-details').include('#sizes')
+  const scan = await new AxeBuilder({ page }).include('#dh').include('#mitm-signature-scope').include('#hybrid-output').include('.decision-details').include('#sizes')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
 });

@@ -572,6 +572,7 @@ function renderMitm(): HTMLElement {
 			<button id="mitm-relay" class="tab-button" type="button">Relay it — unauthenticated</button>
 			<button id="mitm-authrun" class="tab-button" type="button">Require Bob’s signed share</button>
 		</div>
+		<p class="kx-footnote" id="mitm-signature-scope"><strong>What the signature covers.</strong> Alice starts with Bob’s trusted Ed25519 verification key and checks a signature on his share. Bob does not authenticate Alice. This comparison checks one substituted share. SSH gives an example of wider transcript binding: the server signs an exchange hash covering both DH shares, the host key, both version strings, both key-exchange initialization messages, and the DH shared secret. See <a href="https://www.rfc-editor.org/rfc/rfc4253.html#section-8">RFC 4253 §8</a>. SSH handles client authentication separately in <a href="https://www.rfc-editor.org/rfc/rfc4252.html#section-1">RFC 4252 §1</a>.</p>
 		<div id="mitm-relay-output" class="attack-output" aria-live="polite"></div>
 		<div id="pairing-panel" class="pairing-panel">
 			<h3 id="pairing-heading">What if the devices show the same short code?</h3>
@@ -660,7 +661,6 @@ function renderMitm(): HTMLElement {
 				<dt>Alice and Bob computed the same secret</dt>
 				<dd class="${aliceBob ? '' : 'scenario-status--invalid'}">${aliceBob ? 'Same numerical value. Agreement alone does not authenticate either peer.' : '✗ Different secrets — they are talking to Eve, not each other'}</dd>
 			</dl>
-			<p class="kx-footnote"><strong>What the signature covers.</strong> Alice starts with Bob’s trusted Ed25519 verification key and checks a signature on his share. Bob does not authenticate Alice, and this signature does not bind the full exchange. Real protocols bind more context. For example, in the SSH transport exchange, the server signs an exchange hash covering both DH shares, the host key, both version strings, both key-exchange initialization messages, and the DH shared secret. See <a href="https://www.rfc-editor.org/rfc/rfc4253.html#section-8">RFC 4253 §8</a>.</p>
 		`;
 	}
 
@@ -782,13 +782,12 @@ function renderRelayResult(r: MitmRelayResult): string {
 	if (r.aborted) {
 		return `
 			<div class="attack-card">
-				<p class="hero-metric-label" id="mitm-verdict">✓ Attack defeated — Alice stopped before sending</p>
+				<p class="hero-metric-label" id="mitm-verdict">✓ Substituted share rejected — Alice sent nothing</p>
 				${sigRows}
 				<p class="kx-footnote">${r.abortReason ?? ''}</p>
 				<p class="kx-footnote">Eve decrypted: <strong id="mitm-eve-read">nothing</strong>. Bob read: <strong id="mitm-bob-read">nothing</strong>.
-					The control row proves the check is not simply rejecting everything — over Bob’s genuine share it returns VALID.
-					<strong>This is the only thing that changed.</strong> Same p, g, secrets and substitution as the unauthenticated run;
-					the exchange itself is untouched. Authentication, not a better key exchange, is what stops it.</p>
+					The same check returns VALID for Bob’s genuine share. To compare the two modes, keep the group, exponents and message the same.
+					The result shows how Alice handled this share using Bob’s trusted verification key.</p>
 			</div>
 		`;
 	}

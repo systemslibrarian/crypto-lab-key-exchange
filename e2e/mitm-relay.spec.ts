@@ -51,12 +51,12 @@ test('unauthenticated: Eve can replace the message and Bob’s decryption still 
   expect(bobRead).toContain('account 4471');
 });
 
-test('authenticated: signed key shares defeat the identical attack', async ({ page }) => {
+test('authenticated: Alice rejects the displayed substituted share', async ({ page }) => {
   await boot(page);
   await page.locator('#mitm-tamper').check();
   await page.locator('#mitm-authrun').click();
 
-  await expect(page.locator('#mitm-verdict')).toContainText('Attack defeated');
+  await expect(page.locator('#mitm-verdict')).toContainText('Substituted share rejected');
   await expect(page.locator('#mitm-eve-read')).toHaveText('nothing');
   await expect(page.locator('#mitm-bob-read')).toHaveText('nothing');
   await expect(page.locator('#mitm-relay-output')).toContainText('signed key shares');
@@ -70,7 +70,7 @@ test('both variants run back to back from the same substitution', async ({ page 
   await expect(page.locator('#mitm-relay-output')).toContainText('Eve’s, not Bob’s');
 
   await page.locator('#mitm-authrun').click();
-  await expect(page.locator('#mitm-verdict')).toContainText('Attack defeated');
+  await expect(page.locator('#mitm-verdict')).toContainText('Substituted share rejected');
   await expect(page.locator('#mitm-relay-output')).toContainText('Eve’s, not Bob’s');
 });
 
