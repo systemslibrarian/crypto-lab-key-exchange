@@ -170,7 +170,10 @@ async function run(label, deviceOpts) {
 	const deployments = await page.locator('#production .panel-card').count();
 	assert(deployments === 5, `production section has 5 deployments (got ${deployments})`);
 	const refs = await page.locator('.ref-row').count();
-	assert(refs === 10, `references has 10 entries (got ${refs})`);
+	// 12 = the original 10 + NIST IR 8547 (3b3f27c, cited for the migration
+	// claim) + NIST SP 800-90A Rev. 1 (8541d48, cited for the Dual_EC_DRBG
+	// removal). Both rows' links are asserted by name in e2e/.
+	assert(refs === 12, `references has 12 entries (got ${refs})`);
 	const galactic = (await page.locator('#galactic-note').textContent()) ?? '';
 	assert(galactic.includes('not practical for the parameter sets of ML-KEM and ML-DSA'), 'galactic note quotes the paper\'s own scope');
 	assert(galactic.includes('growing-degree result changes the asymptotic picture') && galactic.includes('no deployment ranking'), 'galactic note separates the asymptotic result from deployment choices');
