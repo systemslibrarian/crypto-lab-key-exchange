@@ -24,9 +24,9 @@ export const GENERATIONS: Generation[] = [
 		year: 1976,
 		name: 'Diffie–Hellman',
 		mechanic:
-			'Both sides raise a public generator g to a private exponent in a finite field Z_p*; they swap the public values and re-exponentiate. Same secret on both ends.',
+			'Both sides raise a public base g in the multiplicative group modulo p to a private exponent. They exchange the resulting public values and raise the received value to their own exponent. Both obtain the same shared value.',
 		hardProblem:
-			'Discrete logarithm in Z_p*: given p, g, and g^a mod p, recovering a is conjectured hard for large prime p.',
+			'The discrete logarithm of g^a mod p to base g determines a modulo the order of g. Classical hardness depends on the modulus, the order of g, and the secret-exponent range.',
 		keySize: '2048–4096-bit primes today; this demo uses tiny p to make the math visible.',
 		drove:
 			'Beautiful but heavy: arithmetic on multi-thousand-bit numbers is expensive, and index-calculus attacks chip away at the security margin every few years.',

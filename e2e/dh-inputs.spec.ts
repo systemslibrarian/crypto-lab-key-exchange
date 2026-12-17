@@ -66,6 +66,10 @@ test('invalid DH inputs retire arithmetic and the classical hybrid half', async 
   await expect(page.locator('#kem-output')).toContainText('KEM disabled for the DH inputs regression');
   await page.getByText('Production decision card', { exact: false }).click();
   await expect(page.locator('.decision-details')).toContainText('does not establish constant-time execution');
+  await expect(page.locator('#gen-detail-panel')).toContainText('multiplicative group modulo p');
+  const logScope = 'Classical hardness depends on the modulus, the order of g, and the secret-exponent range.';
+  await expect(page.locator('#gen-detail-panel')).toContainText(logScope);
+  await expect(page.locator('#compare')).toContainText(logScope);
   await page.locator('#gen-tab-x25519').click();
   await expect(page.locator('#generations')).toContainText('Actual timing and leakage depend on the implementation.');
   await page.locator('#gen-tab-ecdh').click();
