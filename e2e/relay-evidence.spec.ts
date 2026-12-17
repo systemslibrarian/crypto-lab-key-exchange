@@ -9,7 +9,7 @@ test('changes clear the current signed-share refusal', async ({ page }) => {
 	await message.fill('Classroom example');
 	await button.focus();
 	await button.press('Enter');
-	await expect(verdict).toContainText('Alice stopped before sending');
+	await expect(verdict).toContainText('Substituted share rejected');
 	await expect(page.locator('#mitm-bob-read')).toHaveText('nothing');
 	const scan = await new AxeBuilder({ page }).include('#mitm-relay-output')
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -18,7 +18,7 @@ test('changes clear the current signed-share refusal', async ({ page }) => {
 	await message.fill('A different classroom message');
 	await expect(verdict).toHaveCount(0);
 	await button.press('Enter');
-	await expect(verdict).toContainText('Alice stopped before sending');
+	await expect(verdict).toContainText('Substituted share rejected');
 	await page.locator('#mitm-tamper').check();
 	await expect(verdict).toHaveCount(0);
 });
@@ -36,5 +36,5 @@ test('a superseded signed-share check cannot restore a verdict', async ({ page }
 	await expect(button).toBeEnabled();
 	await expect(page.locator('#mitm-verdict')).toHaveCount(0);
 	await button.press('Enter');
-	await expect(page.locator('#mitm-verdict')).toContainText('Alice stopped before sending');
+	await expect(page.locator('#mitm-verdict')).toContainText('Substituted share rejected');
 });
