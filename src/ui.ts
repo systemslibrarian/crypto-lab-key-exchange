@@ -1277,7 +1277,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 			<div>
 				<p class="section-kicker">Section · 6</p>
 				<h2 id="hybrid-heading">Hybrid combine</h2>
-				<p class="panel-copy">Combine the ML-KEM secret with the four-byte toy DH value using labelled HKDF-SHA256. The page displays both inputs and the 32-byte output so you can check the derivation. The TLS example below explains the separate protocol’s confidentiality hedge.</p>
+				<p class="panel-copy">Combine the ML-KEM secret with the four-byte toy DH value using labelled HKDF-SHA256. The displayed inputs and 32-byte output let you check the derivation. This calculation uses two secrets and a fixed label. A protocol like TLS also binds the handshake messages and authenticates the peer.</p>
 			</div>
 		</div>
 		<div class="hybrid-halves" role="group" aria-label="Classroom combiner input order">

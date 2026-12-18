@@ -27,7 +27,7 @@ export const GENERATIONS: Generation[] = [
 			'Both sides raise a public base g in the multiplicative group modulo p to a private exponent. They exchange the resulting public values and raise the received value to their own exponent. Both obtain the same shared value.',
 		hardProblem:
 			'The discrete logarithm of g^a mod p to base g determines a modulo the order of g. Classical hardness depends on the modulus, the order of g, and the secret-exponent range.',
-		keySize: '2048–4096-bit primes today; this demo uses tiny p to make the math visible.',
+		keySize: 'RFC 7919 defines TLS FFDHE groups with 2,048-, 3,072-, 4,096-, 6,144-, and 8,192-bit prime moduli. This demo uses a tiny prime.',
 		drove:
 			'Beautiful but heavy: arithmetic on multi-thousand-bit numbers is expensive, and index-calculus attacks chip away at the security margin every few years.',
 		threat:
@@ -58,7 +58,7 @@ export const GENERATIONS: Generation[] = [
 			'X25519 performs scalar multiplication on Curve25519. Its ladder uses the same sequence of field operations for every secret scalar. Actual timing and leakage depend on the implementation.',
 		hardProblem:
 			'ECDLP on Curve25519, whose published design explains the criteria used to choose its parameters.',
-		keySize: '32-byte public keys, 32-byte shared secrets. Hard-coded; no agility, no parameter negotiation.',
+		keySize: '32-byte public keys and shared secrets. X25519 fixes the curve and encoding. TLS 1.3 can negotiate X25519 as a named group (RFC 9846 §4.3.7).',
 		drove:
 			'Curve25519 was published in 2006 with an explicit parameter rationale. The later Dual_EC_DRBG controversy renewed attention to how cryptographic parameters are chosen. TLS 1.3 names no default group: RFC 9846 § 9.1 requires support for secp256r1 (NIST P-256) and says implementations SHOULD support X25519.',
 		threat:

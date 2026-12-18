@@ -7,6 +7,9 @@ test('ML-KEM sizes and PQ3 refresh scope are explicit', async ({ page }) => {
   const table = page.locator('#compare').getByRole('table');
   const sizeRow = table.getByRole('row', { name: /Typical key size/ });
   await expect(sizeRow).toContainText(/ML-KEM-512, 800 \/ 768 bytes; ML-KEM-768, 1184 \/ 1088 bytes; ML-KEM-1024, 1568 \/ 1568 bytes/);
+  await expect(sizeRow).toContainText('2,048-, 3,072-, 4,096-, 6,144-, and 8,192-bit prime moduli');
+  await expect(sizeRow).toContainText('X25519 fixes the curve and encoding. TLS 1.3 can negotiate X25519 as a named group');
+  await expect(page.locator('#hybrid')).toContainText('This calculation uses two secrets and a fixed label. A protocol like TLS also binds the handshake messages and authenticates the peer.');
   const pq3 = page.locator('#production article').filter({ has: page.getByRole('heading', { name: 'Apple iMessage' }) });
   await expect(pq3).toContainText('Kyber-1024 for initial key establishment');
   await expect(pq3).toContainText('Each message gets a new key, and a separate periodic Kyber-768 ratchet');
