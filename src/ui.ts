@@ -926,6 +926,7 @@ function renderEcdhPlayground(): HTMLElement {
 		}
 		walkBtn.disabled = false;
 		walkBtn.removeAttribute('aria-busy');
+		walkBtn.removeAttribute('aria-disabled');
 	}
 
 	function readScalars(): [number, number] | null {
@@ -964,6 +965,7 @@ function renderEcdhPlayground(): HTMLElement {
 	}
 
 	function runWalk(): void {
+		if (walkBtn.getAttribute('aria-busy') === 'true') return;
 		const scalars = readScalars();
 		if (scalars === null) return;
 		cancelWalk();
@@ -973,7 +975,7 @@ function renderEcdhPlayground(): HTMLElement {
 		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		walkPoints.replaceChildren();
 		walkHistory.hidden = false;
-		walkBtn.disabled = true;
+		walkBtn.setAttribute('aria-disabled', 'true');
 		walkBtn.setAttribute('aria-busy', 'true');
 
 		const stepTo = (upto: number): void => {

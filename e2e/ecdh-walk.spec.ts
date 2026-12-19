@@ -2,6 +2,16 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 test('editing a scalar cancels the ECDH walk and makes it available again', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Object.getOwnPropertyDescriptor(Crypto.prototype, 'getRandomValues')!;
+    document.addEventListener('restore-original-randomness', () => {
+      Object.defineProperty(Crypto.prototype, 'getRandomValues', original);
+    }, { once: true });
+    Object.defineProperty(Crypto.prototype, 'getRandomValues', {
+      configurable: true,
+      value() { throw new Error('Unrelated automatic KEM example disabled for this browser check'); },
+    });
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install();
@@ -14,12 +24,18 @@ test('editing a scalar cancels the ECDH walk and makes it available again', asyn
   const result = lesson.locator('#ec-output');
   await alice.fill('8');
   await bob.fill('3');
-  await walk.click();
+  await walk.press('Enter');
   await expect(walk).toBeDisabled();
   await expect(status).toContainText('Hop 1 of 8');
+  await expect(walk).toBeFocused();
+  await page.clock.fastForward(650);
+  await expect(status).toContainText('Hop 2 of 8');
+  await page.keyboard.press('Space');
+  await expect(status).toContainText('Hop 2 of 8');
+  await expect(walk).toBeFocused();
   const hopHistory = lesson.getByRole('group', { name: 'Walk coordinates in order' });
   await hopHistory.getByText('Walk coordinates in order', { exact: true }).press('Enter');
-  await expect(hopHistory.getByRole('listitem')).toHaveCount(1);
+  await expect(hopHistory.getByRole('listitem')).toHaveCount(2);
   await alice.fill('4');
   await expect(walk).toBeEnabled();
   await expect(walk).not.toHaveAttribute('aria-busy', 'true');
@@ -47,6 +63,7 @@ test('editing a scalar cancels the ECDH walk and makes it available again', asyn
   await alice.fill('4');
   await expect(walk).toBeEnabled();
   await expect(lesson.locator('#ec-plot')).toBeVisible();
+  await page.evaluate(() => document.dispatchEvent(new Event('restore-original-randomness')));
   const accessibility = await new AxeBuilder({ page }).include('#ecdh')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(accessibility.violations).toEqual([]);
