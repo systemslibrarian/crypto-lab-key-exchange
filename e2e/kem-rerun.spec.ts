@@ -21,8 +21,9 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
   const kemChip = page.locator('#hybrid-kem-chip');
   const dhExponent = page.locator('#dh-a');
   const encapsulate = page.getByRole('button', { name: 'Run encapsulation' });
+  const combine = page.getByRole('button', { name: 'Combine DH + KEM' });
   const calculator = page.getByRole('region', { name: 'Hybrid combine' });
-  await expect(calculator).toContainText('displays both inputs and the 32-byte output');
+  await expect(calculator).toContainText('The displayed inputs and 32-byte output let you check the derivation');
   await expect(calculator.getByRole('note', { name: 'Threat model for this section' })).toHaveCount(0);
   await calculator.getByText('How does this differ from the TLS hybrid group?').click();
   await expect(calculator.getByText('The confidentiality hedge applies under those protocol assumptions.', { exact: false })).toBeVisible();
@@ -48,6 +49,13 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
   await dhExponent.fill('7');
   await expect(chip).toHaveText('waiting for KEM half');
   await expect(hybrid).not.toContainText('Combiner output = HKDF-SHA256');
+  await expect(combine).toBeDisabled();
+  const pending = hybrid.getByText('Run or retry the KEM section');
+  const pendingLink = await pending.elementHandle();
+  await combine.press('Enter');
+  await expect(combine).toBeFocused();
+  await expect(pending).toBeVisible();
+  expect(await pendingLink!.evaluate((link) => link.isConnected)).toBe(true);
 
   await dhExponent.fill('');
   await page.evaluate(() => document.dispatchEvent(new Event('test-randomness-restored')));
@@ -61,6 +69,10 @@ test('a failed KEM rerun retires the old hybrid output until a successful retry'
   await expect(kemChip).toHaveClass(/hybrid-half-val--set/);
   await dhExponent.fill('7');
   await expect(hybrid).toContainText('Combiner output = HKDF-SHA256');
+
+  await expect(combine).toBeEnabled();
+  await combine.press('Enter');
+  await expect(combine).toBeFocused();
 
   const kemSecret = await kem.getByRole('button', { name: 'Copy Alice’s recovered secret to clipboard', exact: true }).getAttribute('data-copy');
   expect(kemSecret).toMatch(/^[0-9a-f]{64}$/);

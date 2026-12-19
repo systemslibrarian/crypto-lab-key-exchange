@@ -1617,6 +1617,11 @@
   line-height: 1.4;
 }
 
+#hybrid-run[aria-disabled="true"] {
+	cursor: not-allowed;
+	border-style: dashed;
+}
+
 .hybrid-half-val {
   margin: 0;
   padding: 6px 8px;

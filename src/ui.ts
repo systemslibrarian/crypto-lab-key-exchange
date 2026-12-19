@@ -1300,7 +1300,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 			</div>
 		</div>
 		<div class="kx-actions">
-			<button id="hybrid-run" class="tab-button" type="button">Combine DH + KEM</button>
+			<button id="hybrid-run" class="tab-button" type="button" aria-disabled="true">Combine DH + KEM</button>
 		</div>
 		<div id="hybrid-output" class="kx-output" aria-live="polite"></div>
 		<details class="why-details hybrid-security">
@@ -1332,7 +1332,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 		// The KEM can finish or fail while the classical input is invalid.
 		kemChip.textContent = kem ? shortHex(kem) : 'no current result';
 		kemChip.classList.toggle('hybrid-half-val--set', Boolean(kem));
-		btn.disabled = true;
+		btn.setAttribute('aria-disabled', 'true');
 		output.replaceChildren();
 		outChip.textContent = '—';
 		outChip.classList.remove('hybrid-half-val--set');
@@ -1378,7 +1378,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 			output.innerHTML = `<p class="scenario-status--invalid">Combine failed: ${(err as Error).message}</p>`;
 		} finally {
 			if (request === generation) {
-				btn.disabled = dh === null;
+				btn.setAttribute('aria-disabled', String(dh === null || !kem));
 				btn.removeAttribute('aria-busy');
 				output.removeAttribute('aria-busy');
 			}
@@ -1386,6 +1386,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 	}
 
 	btn.addEventListener('click', () => {
+		if (btn.getAttribute('aria-disabled') === 'true') return;
 		void run();
 	});
 
