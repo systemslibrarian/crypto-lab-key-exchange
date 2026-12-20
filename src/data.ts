@@ -384,6 +384,6 @@ export const WHY_IT_MATTERS: KeyMoment[] = [
 	{
 		title: 'Hybrid is the bridge, not the destination',
 		year: 2024,
-		body: 'Production is hybrid today — but not all the same hybrid. Cloudflare, Chrome, and AWS KMS negotiate the TLS group X25519MLKEM768; Apple iMessage PQ3 pairs P-256 with Kyber-1024, and Signal’s PQXDH pairs X25519 with Kyber-1024. Different pairings, one bet: if ML-KEM is later weakened, the classical half still protects against classical adversaries; if a quantum computer arrives, the KEM half still protects.',
+		body: 'Production is hybrid today — but not all the same hybrid. Cloudflare, Chrome, and AWS KMS negotiate the TLS group X25519MLKEM768; Apple iMessage PQ3 pairs P-256 with Kyber-1024, and Signal’s PQXDH pairs X25519 with Kyber-1024. Different pairings, one bet: if ML-KEM is later weakened, the classical half still protects against classical adversaries; if a sufficiently large, fault-tolerant quantum computer breaks the classical exchange, the KEM can still protect the session.',
 	},
 ];
