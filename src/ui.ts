@@ -1304,7 +1304,8 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 		<div class="kx-actions">
 			<button id="hybrid-run" class="tab-button" type="button" aria-disabled="true">Combine DH + KEM</button>
 		</div>
-		<div id="hybrid-output" class="kx-output" aria-live="polite"></div>
+		<p id="hybrid-status" class="kx-footnote" role="status"></p>
+		<div id="hybrid-output" class="kx-output"></div>
 		<details class="why-details hybrid-security">
 			<summary>How does this differ from the TLS hybrid group?</summary>
       <p>Here the classical input is a four-byte toy DH value. In X25519MLKEM768,
@@ -1321,6 +1322,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 	`;
 
 	const btn = section.querySelector<HTMLButtonElement>('#hybrid-run')!;
+	const status = section.querySelector<HTMLElement>('#hybrid-status')!;
 	const output = section.querySelector<HTMLElement>('#hybrid-output')!;
 	const dhChip = section.querySelector<HTMLElement>('#hybrid-dh-chip')!;
 	const kemChip = section.querySelector<HTMLElement>('#hybrid-kem-chip')!;
@@ -1345,6 +1347,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 				dhChip.textContent = 'waiting for valid DH inputs';
 				dhChip.classList.remove('hybrid-half-val--set');
 				outChip.textContent = 'waiting for DH half';
+				status.textContent = 'Waiting for valid Diffie–Hellman inputs.';
 				output.innerHTML = '<p class="scenario-status--pending">Correct the <a href="#dh" class="hybrid-jump-link">Diffie–Hellman inputs</a> before deriving a combined output.</p>';
 				return;
 			}
@@ -1353,10 +1356,12 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 			if (!kem) {
 				outChip.textContent = 'waiting for KEM half';
 				outChip.classList.remove('hybrid-half-val--set');
+				status.textContent = 'Waiting for a successful current ML-KEM run.';
 				output.innerHTML = `<p class="scenario-status--pending">The classical half (dh = ${dh}) is ready from § 2. The post-quantum half needs a successful current result. <a href="#kem" class="hybrid-jump-link">Run or retry the KEM section</a> to derive a new combined output.</p>`;
 				return;
 			}
 			outChip.textContent = 'deriving output';
+			status.textContent = '';
 			const session = await hybridCombine(dh, kem);
 			if (request !== generation) return;
 			outChip.textContent = shortHex(session);
@@ -1374,9 +1379,11 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
 				</div>
 				<p class="kx-footnote">The calculator puts the 32-byte ML-KEM secret first and encodes the toy DH value as four big-endian bytes. HKDF-SHA256 uses an empty salt and a fixed label to derive the 32-byte result.</p>
 			`;
+			status.textContent = '32-byte classroom output ready.';
 		} catch (err) {
 			if (request !== generation) return;
 			outChip.textContent = 'derivation failed';
+			status.textContent = 'The classroom derivation failed.';
 			output.innerHTML = `<p class="scenario-status--invalid">Combine failed: ${(err as Error).message}</p>`;
 		} finally {
 			if (request === generation) {

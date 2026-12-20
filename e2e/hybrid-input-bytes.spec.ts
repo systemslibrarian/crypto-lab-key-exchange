@@ -14,6 +14,8 @@ test('displayed hybrid inputs reproduce the classroom result', async ({ page }) 
   const dh = hybrid.locator('#hybrid-dh-bytes');
   const result = hybrid.locator('#hybrid-result-bytes');
   const label = hybrid.locator('#hybrid-info-label');
+  const status = hybrid.getByRole('status').and(hybrid.locator('#hybrid-status'));
+  await expect(hybrid.locator('#hybrid-output')).not.toHaveAttribute('aria-live');
 
   async function checkResult(decimal: number) {
     await expect(kem).toHaveText(/^[a-f0-9]{64}$/);
@@ -25,6 +27,7 @@ test('displayed hybrid inputs reproduce the classroom result', async ({ page }) 
     expect(info).toBe('crypto-lab-key-exchange X25519MLKEM768 v1');
     const expected = hkdfSync('sha256', input, Buffer.alloc(0), Buffer.from(info, 'utf8'), 32);
     await expect(result).toHaveText(Buffer.from(expected).toString('hex'));
+    await expect(status).toHaveText('32-byte classroom output ready.');
   }
 
   await checkResult(2);
@@ -40,6 +43,7 @@ test('displayed hybrid inputs reproduce the classroom result', async ({ page }) 
   await expect(kem).toHaveCount(0);
   await expect(dh).toHaveCount(0);
   await expect(result).toHaveCount(0);
+  await expect(status).toHaveText('Waiting for valid Diffie–Hellman inputs.');
 });
 
 test('toy ECDH agreement carries no passive secrecy verdict', async ({ page }) => {
