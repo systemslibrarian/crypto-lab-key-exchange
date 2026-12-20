@@ -156,7 +156,7 @@ function renderHero(): HTMLElement {
 		</div>
 		<aside class="cl-hero-why" aria-label="Why it matters">
 			<span class="cl-hero-why-label">WHY IT MATTERS</span>
-			<p class="cl-hero-why-text">A sufficiently capable quantum computer could break the discrete-log key exchanges used here. Hybrid TLS adds an ML-KEM secret as a hedge for session confidentiality under the protocol’s security assumptions.</p>
+			<p class="cl-hero-why-text">Quantum computers already exist. Breaking the discrete-log key exchanges used here at real key sizes would require a much larger, fault-tolerant machine. Hybrid TLS adds an ML-KEM secret as a hedge for session confidentiality under the protocol’s security assumptions.</p>
 		</aside>
 	`;
 	return hero;
