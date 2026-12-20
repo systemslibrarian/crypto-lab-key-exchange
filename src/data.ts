@@ -375,7 +375,7 @@ export const WHY_IT_MATTERS: KeyMoment[] = [
 	{
 		title: 'Shor invalidates three generations in one move',
 		year: 1994,
-		body: 'Peter Shor’s algorithm doesn’t care whether the group is Z_p*, an NIST curve, or Curve25519 — discrete logarithms in any abelian group fall in polynomial time on a fault-tolerant quantum computer.',
+		body: 'Peter Shor’s algorithm doesn’t care whether the group is Z_p*, a NIST curve, or Curve25519 — discrete logarithms in any abelian group fall in polynomial time on a sufficiently capable quantum computer. Fault tolerance controls errors. Q-Day for a given group also requires enough capacity and speed to compromise real keys in practice.',
 	},
 	{
 		title: 'Harvest now, decrypt later',
