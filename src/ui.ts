@@ -321,33 +321,47 @@ function renderDhPlayground(): { section: HTMLElement; sharedSecret: () => numbe
 	const attackOut = section.querySelector<HTMLElement>('#dh-attack-output')!;
 
 	let result: DhResult | null = null;
+	const inputs = [pInput, gInput, aInput, bInput];
 
-	function read(): DhResult | string {
+	function read(): DhResult | { fields: HTMLInputElement[]; message: string } {
 		const p = pInput.valueAsNumber;
 		if (!Number.isInteger(p) || p < 3 || p > 9973) {
-			return 'Enter a whole-number prime p from 3 to 9,973.';
+			return { fields: [pInput], message: 'Enter a whole-number prime p from 3 to 9,973.' };
 		}
 		for (let divisor = 2; divisor * divisor <= p; divisor++) {
-			if (p % divisor === 0) return `${p} is composite. Enter a prime p.`;
+			if (p % divisor === 0) {
+				return { fields: [pInput], message: `${p} is composite. Enter a prime p.` };
+			}
 		}
 		const g = gInput.valueAsNumber;
 		if (!Number.isInteger(g) || g < 2 || g >= p) {
-			return 'Enter a whole-number base g from 2 to p−1.';
+			return { fields: [gInput], message: 'Enter a whole-number base g from 2 to p−1.' };
 		}
-		const a = aInput.valueAsNumber;
-		const b = bInput.valueAsNumber;
-		if (![a, b].every(exponent => Number.isInteger(exponent) && exponent >= 1 && exponent < p)) {
-			return 'Enter whole-number secret exponents from 1 to p−1.';
+		const invalidExponents = [aInput, bInput].filter(({ valueAsNumber }) =>
+			!Number.isInteger(valueAsNumber) || valueAsNumber < 1 || valueAsNumber >= p);
+		if (invalidExponents.length > 0) {
+			return { fields: invalidExponents, message: 'Enter whole-number secret exponents from 1 to p−1.' };
 		}
-		return diffieHellman(p, g, a, b);
+		return diffieHellman(p, g, aInput.valueAsNumber, bInput.valueAsNumber);
 	}
 
 	function rerun(): void {
 		const next = read();
-		result = typeof next === 'string' ? null : next;
-		if (typeof next === 'string') {
-			output.textContent = next;
+		const error = 'message' in next ? next : null;
+		for (const input of inputs) {
+			if (error?.fields.includes(input)) {
+				input.setAttribute('aria-invalid', 'true');
+				input.setAttribute('aria-describedby', output.id);
+			} else {
+				input.removeAttribute('aria-invalid');
+				input.removeAttribute('aria-describedby');
+			}
+		}
+		if ('message' in next) {
+			result = null;
+			output.textContent = next.message;
 		} else {
+			result = next;
 			output.innerHTML = renderDhResult(next);
 		}
 		attackBtn.disabled = result === null;
@@ -355,7 +369,7 @@ function renderDhPlayground(): { section: HTMLElement; sharedSecret: () => numbe
 		window.dispatchEvent(new CustomEvent('kx-state-changed'));
 	}
 
-	[pInput, gInput, aInput, bInput].forEach((i) => i.addEventListener('input', rerun));
+	inputs.forEach((input) => input.addEventListener('input', rerun));
 
 	attackBtn.addEventListener('click', () => {
 		if (!result) return;
