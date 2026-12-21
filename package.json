@@ -5,14 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "npm run reading:check && tsc && vite build",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --no-warnings --test --test-timeout=120000 scripts/engine.test.mjs scripts/merkle.test.mjs scripts/merkle-review.test.mjs scripts/mutation-report.test.mjs scripts/pairing.test.mjs",
     "test:mutations": "node scripts/mutations.mjs",
     "smoke": "node scripts/smoke.mjs",
     "axe": "node scripts/axe.mjs",
     "verify": "npm run build && npm test && npm run smoke && npm run axe",
-    "test:a11y": "playwright test"
+    "test:a11y": "playwright test",
+    "reading:write": "node scripts/reading-sync.mjs write",
+    "reading:check": "node scripts/reading-sync.mjs check"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
