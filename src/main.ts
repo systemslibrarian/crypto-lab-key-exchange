@@ -23,6 +23,11 @@ if (import.meta.env.DEV) {
 
 mountApp(document.querySelector<HTMLDivElement>('#app')!);
 
+// Keep the page footer after the static reading section and outside the main landmark.
+const reading = document.getElementById('further-reading');
+const footer = document.querySelector('#app footer[role="contentinfo"]');
+if (reading && footer) reading.after(footer);
+
 (function initThemeToggle() {
 	const button = document.getElementById('theme-toggle') as HTMLButtonElement | null;
 	if (!button) return;
