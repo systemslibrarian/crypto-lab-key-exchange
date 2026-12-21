@@ -1,158 +1,56 @@
-name: Publish reviewed Key Exchange ordinary input feedback
+name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
+  # The gate, called rather than copied. This is the same workflow the
+  # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
+  # are now the same definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
+
+  # Build only. Every gate step that used to live here -- engine tests, the
+  # locked browser-runner check, the Playwright install, test:a11y and
+  # test:mutations -- now runs once, in the called workflow above.
   build:
+    needs: gate
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Verify reviewed parent and changed files
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "aac7d1b466ba275bff8053c5a2a613d6f9cfae45"
-          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > /tmp/key-student-reviewed-paths
-          printf '%s\n' .github/workflows/ci.yml .github/workflows/deploy.yml e2e/dh-inputs.spec.ts src/ui.ts | diff - /tmp/key-student-reviewed-paths
-          test "$(git rev-parse HEAD:.github/workflows/ci.yml)" = "10ca88a68b7e563b3cc35970a2693d3910979aac"
-          test "$(git rev-parse HEAD:e2e/dh-inputs.spec.ts)" = "f394f8fde6e3f7581b4e033140d979d8a63f3d28"
-          test "$(git rev-parse HEAD:src/ui.ts)" = "d9916199dff7b5d3d4c3c76e908b4b06e332928c"
       - uses: actions/setup-node@v7
         with:
-          node-version: '24.24.0'
-      - run: npm ci --no-audit --no-fund
-      - run: |
-          node --experimental-strip-types --no-warnings --test --test-name-pattern='^diffieHellman: (classic textbook example agrees|many random instances all agree)$' scripts/engine.test.mjs
+          # Must match ci.yml: `npm test` imports src/engine.ts directly and so
+          # runs under --experimental-strip-types, which only exists from Node
+          # 22.6. On Node 20 the flag is rejected outright ("node: bad option").
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run build
-      - run: npm exec -- playwright install --with-deps chromium --only-shell
-      - name: Replay ordinary DH controls and check accessibility
-        run: |
-          set -euo pipefail
-          cat > review-key-validation.mjs <<'BROWSER'
-          import assert from 'node:assert/strict';
-          import AxeBuilder from '@axe-core/playwright';
-          import { chromium } from '@playwright/test';
-
-          const browser = await chromium.launch(process.env.AUDIT_CHROMIUM ? {
-            executablePath: process.env.AUDIT_CHROMIUM,
-            args: ['--no-sandbox'],
-          } : {});
-          try {
-            const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
-            const page = await context.newPage();
-            let mountCount = 0;
-            await page.route(/\/assets\/index-[\w-]+\.js$/, async route => {
-              const response = await route.fetch();
-              const code = await response.text();
-              const ordinary = code.match(/function (\w+)\(\)\{let (\w+)=\w+\(`section`,`lab-section`\);\2\.id=`dh`/g);
-              const startup = code.match(/\w+\(document\.querySelector\(`#app`\)\)/g);
-              assert.equal(ordinary?.length, 1, 'locate exactly one ordinary DH renderer');
-              assert.equal(startup?.length, 1, 'locate exactly one application bootstrap');
-              const render = ordinary[0].match(/^function (\w+)/)[1];
-              const filtered = code.replace(startup[0], `document.querySelector(\`#app\`).replaceChildren(${render}().section)`);
-              mountCount++;
-              await route.fulfill({ response, body: filtered });
-            });
-            await page.goto(process.env.AUDIT_URL);
-            assert.equal(mountCount, 1);
-            const p = page.locator('#dh-p');
-            const g = page.locator('#dh-g');
-            const a = page.locator('#dh-a');
-            const b = page.locator('#dh-b');
-            const output = page.locator('#dh-output');
-            await output.getByText('Both sides agree', { exact: false }).waitFor();
-            async function checkError(fields, message) {
-              assert.match(await output.textContent(), message);
-              assert.equal(await output.getByText('Both sides agree', { exact: false }).count(), 0);
-              assert.equal(await output.getByRole('button', { name: /copy/i }).count(), 0);
-              const invalid = await page.locator('#dh [aria-invalid="true"]').evaluateAll(inputs => inputs.map(input => input.id));
-              assert.deepEqual(invalid, fields);
-              for (const field of fields) {
-                assert.equal(await page.locator('#' + field).getAttribute('aria-describedby'), 'dh-output');
-              }
-            }
-            await p.fill('21');
-            await checkError(['dh-p'], /21 is composite/);
-            await p.fill('23');
-            await g.fill('23');
-            await checkError(['dh-g'], /base g from 2 to p−1/);
-            await g.fill('5');
-            await a.fill('6.5');
-            await checkError(['dh-a'], /whole-number secret exponents/);
-            await b.fill('');
-            await checkError(['dh-a', 'dh-b'], /whole-number secret exponents/);
-            await a.fill('7');
-            await checkError(['dh-b'], /whole-number secret exponents/);
-            assert.equal(await b.getAttribute('aria-describedby'), 'dh-output');
-            assert.equal(await a.getAttribute('aria-describedby'), null);
-            const invalidScan = await new AxeBuilder({ page }).include('#dh')
-              .withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
-            assert.deepEqual(invalidScan.violations, []);
-            await b.fill('15');
-            await output.getByText('Both sides agree', { exact: false }).waitFor();
-            const expected = ((5n ** 15n % 23n) ** 7n % 23n).toString();
-            assert.equal(expected, '15');
-            assert.equal(await output.getByRole('button', { name: 'Copy shared to clipboard' }).first().getAttribute('data-copy'), expected);
-            assert.equal(await page.locator('#dh [aria-invalid], #dh input[aria-describedby]').count(), 0);
-            const validScan = await new AxeBuilder({ page }).include('#dh')
-              .withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
-            assert.deepEqual(validScan.violations, []);
-            assert.equal(await page.locator('#dh-attack-output').textContent(), '');
-            console.log('Ordinary DH browser replay: modulus, base, one and two invalid exponents, safe recovery to 15, and two axe scans passed.');
-          } finally {
-            await browser.close();
-          }
-          BROWSER
-          npm exec -- vite preview --port 4659 --strictPort > /tmp/key-review-preview.log 2>&1 &
-          preview_pid=$!
-          trap 'kill "$preview_pid" || true' EXIT
-          export AUDIT_URL=http://localhost:4659/crypto-lab-key-exchange/
-          for attempt in {1..25}; do
-            if curl -fsS "$AUDIT_URL" -o /dev/null; then break; fi
-            sleep 1
-          done
-          node review-key-validation.mjs
-      - name: Verify reviewed production assets
-        run: |
-          set -euo pipefail
-          cat > /tmp/key-student-reviewed.sha256 <<'CHECKSUMS'
-          ca5e3a8fdc71100c02f122d725d61b30ce84eaf997b592eb1b496b361c279714  dist/assets/eve.worker-DXRqZPOt.js
-          c22039b045d03b328bd9d2dfefed51be160e85140597fa9118348de66284d0f1  dist/assets/index-CvZZKdL6.js
-          2fcc5e1686131e3416263255c7020182383c6fb4f8cb5683792b44cc07a3a216  dist/assets/index-DqQ_BxWw.css
-          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
-          9d9e431c18b0a3f5b52c2c41ad55fe20e4d292404c35e9030bdf7adf7e2a5f75  dist/index.html
-          CHECKSUMS
-          sha256sum --check /tmp/key-student-reviewed.sha256
-          test "$(find dist -type f | wc -l)" -eq 5
-      - name: Record deployment revision and run
-        run: |
-          printf '{"sha":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > dist/deployment.json
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
-    needs: build
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+    # `gate` is already transitive through `build`; naming it here as well
+    # states the invariant in the one place a reader checks it.
+    needs: [gate, build]
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v5
