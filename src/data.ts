@@ -119,6 +119,7 @@ export interface HistoryEvent {
 	title: string;
 	body: string;
 	kind: 'invention' | 'attack' | 'standard' | 'deployment';
+	source?: { label: string; url: string };
 }
 
 // The dated spine of the migration story. Every entry is something a
@@ -161,6 +162,13 @@ export const HISTORY: HistoryEvent[] = [
 		body: 'In 2013, reporting on leaked documents renewed concern about a potential backdoor in the published Dual_EC_DRBG parameters. NIST advised against using the generator and removed it from SP 800-90A in the 2015 revision.',
 	},
 	{
+		year: 2015,
+		kind: 'invention',
+		title: 'Experimental post-quantum TLS 1.2',
+		body: 'Bos, Costello, Naehrig and Stebila report an OpenSSL prototype with ring-LWE and hybrid ECDH plus ring-LWE cipher suites. This was a TLS 1.2 research experiment. The later TLS 1.3 hybrid groups have their own wire format in RFC 10024.',
+		source: { label: 'Bos et al., 2015, § V-B', url: 'https://www.ieee-security.org/TC/SP2015/papers-archived/6949a553.pdf' },
+	},
+	{
 		year: 2016,
 		kind: 'standard',
 		title: 'NIST PQC standardisation begins',
@@ -182,7 +190,7 @@ export const HISTORY: HistoryEvent[] = [
 		year: 2024,
 		kind: 'standard',
 		title: 'FIPS 203 (ML-KEM)',
-		body: 'NIST publishes FIPS 203 standardising ML-KEM (Kyber). Hybrid key agreement was already shipping on the Kyber drafts — Cloudflare’s visitor-facing TLS beta in 2022, Signal PQXDH in 2023, Apple iMessage PQ3 in February 2024 — and the TLS group X25519MLKEM768 follows: Chrome 131 in 2024, AWS KMS in April 2025.',
+		body: 'NIST publishes FIPS 203, defining ML-KEM based on CRYSTALS-Kyber. Earlier deployments included Cloudflare’s visitor-facing TLS beta in 2022, Signal PQXDH in 2023, and Apple iMessage PQ3 in February 2024. Chrome 131 switched its TLS hybrid from draft Kyber to standardized ML-KEM in 2024. AWS KMS announced support for the standardized hybrid at eligible endpoints in April 2025.',
 	},
 ];
 
@@ -203,8 +211,8 @@ export const DEPLOYMENTS: Deployment[] = [
 	{
 		name: 'Google Chrome',
 		year: 2024,
-		what: 'X25519MLKEM768 enabled by default in Chrome 131 for TLS handshakes to compatible servers.',
-		url: 'https://blog.chromium.org/2024/05/advancing-our-amazing-bet-on-asymmetric.html',
+		what: 'Chrome 124 enabled the draft Kyber hybrid by default on desktop. Chrome 131 switched desktop TLS to the X25519MLKEM768 group for handshakes with compatible servers.',
+		url: 'https://storage.googleapis.com/support-kms-prod/iyjek7IwHxgoOFAUNsErTMqBfhKrbd1STuVR#page=14',
 	},
 	{
 		name: 'Apple iMessage',

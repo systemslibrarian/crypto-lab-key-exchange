@@ -36,6 +36,25 @@ test('deployment examples distinguish TLS legs and launch scope', async ({ page 
   await expect(aws).toContainText('non-FIPS endpoints in the standard AWS partition');
 });
 
+test('the timeline separates the research prototype from the standardized TLS group', async ({ page }) => {
+  await page.setViewportSize({ width: 380, height: 900 });
+  await page.goto('./#history');
+  const early = page.locator('#history .hist-item').filter({ hasText: 'Experimental post-quantum TLS 1.2' });
+  await expect(early).toContainText('2015');
+  await expect(early).toContainText('OpenSSL prototype');
+  await expect(early).toContainText('TLS 1.3 hybrid groups have their own wire format in RFC 10024');
+  await expect(early.getByRole('link', { name: 'Bos et al., 2015, § V-B' }))
+    .toHaveAttribute('href', 'https://www.ieee-security.org/TC/SP2015/papers-archived/6949a553.pdf');
+  const chrome = page.locator('#production article').filter({ has: page.getByRole('heading', { name: 'Google Chrome' }) });
+  await expect(chrome).toContainText('Chrome 124 enabled the draft Kyber hybrid');
+  await expect(chrome).toContainText('Chrome 131 switched desktop TLS to the X25519MLKEM768 group');
+  await expect(chrome.getByRole('link', { name: 'Source for Google Chrome' }))
+    .toHaveAttribute('href', 'https://storage.googleapis.com/support-kms-prod/iyjek7IwHxgoOFAUNsErTMqBfhKrbd1STuVR#page=14');
+  const scan = await new AxeBuilder({ page }).include('#history').include('#production')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('the timeline distinguishes Dual_EC_DRBG concerns from NIST’s removal', async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 900 });
   await page.goto('./#history');

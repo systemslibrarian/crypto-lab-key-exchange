@@ -1618,6 +1618,7 @@ function renderHistory(): HTMLElement {
 				<p class="hist-kind">${h.kind}</p>
 				<h3>${h.title}</h3>
 				<p class="panel-copy">${h.body}</p>
+				${h.source ? `<p class="panel-copy"><a href="${h.source.url}">${h.source.label}</a></p>` : ''}
 			</div>
 		</li>
 	`,
