@@ -1,0 +1,358 @@
+{
+  "recordedAt": "2026-12-22T14:13:11.966Z",
+  "testFile": "src/challenge/pairing-relay.test.ts",
+  "sourceSha256": "3645837ca810a68d482b42473c2259cb4a29a588814393d2976269e88da75626",
+  "baselineArtifactSha256": "fdded67802d58a90d36ab528d8e5355d566cb65852f07db2434e54ea31d78924",
+  "restoredArtifactSha256": "fdded67802d58a90d36ab528d8e5355d566cb65852f07db2434e54ea31d78924",
+  "mutations": [
+    {
+      "name": "the commitment is dropped from the win",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "e0a541e26aa5dc846a4b3ce61a1a5cee40fbc9400e5683d1c9ee6a1f57a0da88",
+      "failedTest": "needs every part of the win rule, each on its own"
+    },
+    {
+      "name": "the equal codes are dropped from the win",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "4d8b0711ebbd21aea6362cbe6da288ea210c5bb44f9c601bd0c4a838cfb5ee7f",
+      "failedTest": "needs every part of the win rule, each on its own"
+    },
+    {
+      "name": "an honest relay may win",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "6c812c9de91ff60f398a9003954b8cc03fc42952c6923f94d57744723c8a2cd9",
+      "failedTest": "needs every part of the win rule, each on its own"
+    },
+    {
+      "name": "the secrets are dropped from the win",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "22ea171702c3761d8ba1c3e994610b299f289db919146e12f23d0c70a550b356",
+      "failedTest": "needs every part of the win rule, each on its own"
+    },
+    {
+      "name": "every finished game is a win",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "4c91eda4c8793aaaf7cc2f55a1e81f78bf8c8a1e346e79a5f8643b585e8f743e",
+      "failedTest": "refuses a nonce that was changed after the commitment, in both orders"
+    },
+    {
+      "name": "Alice’s device does not need all its messages",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "e574f41a712f86377334378a56f578efb138c9f04a5827de4d8ce78e3d801726",
+      "failedTest": "needs every part of the win rule, each on its own"
+    },
+    {
+      "name": "Bob’s device does not need all its messages",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "af618a09434edba94b2967dab08c7c49f9bfc78aed7d9ca54720684a6ea345bc",
+      "failedTest": "needs every part of the win rule, each on its own"
+    },
+    {
+      "name": "the commitment check forgets the share that Alice’s device received",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "73b189f37addbbc9fe59b574d5ab3d9ec266de4d4f452253fad966247c738e19",
+      "failedTest": "the lab’s own functions give the independently calculated values"
+    },
+    {
+      "name": "Alice’s screen uses Bob’s real share",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "720b80f74f6e63e254cc15636967ed451c972307eececeff403b417592d43dad",
+      "failedTest": "the lab’s own functions give the independently calculated values"
+    },
+    {
+      "name": "Alice’s screen forgets her own nonce",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "761870242aa7429ffe08be8f10f6df35c8acd8b4aa44cc7e5de235ff01b698db",
+      "failedTest": "the lab’s own functions give the independently calculated values"
+    },
+    {
+      "name": "Bob’s screen uses Alice’s real share",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "69bf4914cfb53aca509aec77b09bd3f1ce7b0d9ba2c76d75d00e1c210b7edab8",
+      "failedTest": "the lab’s own functions give the independently calculated values"
+    },
+    {
+      "name": "Bob’s screen forgets the nonce that he received",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "4209b0dff9cd0962b1df6e6d66cd2d6c2b960feb30eb05680612ed51861da541",
+      "failedTest": "the lab’s own functions give the independently calculated values"
+    },
+    {
+      "name": "the real share is allowed on Alice’s side",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "6b87805989a254ccb401350de55a03f1c0188e9f7f6006efd60600ad0453d397",
+      "failedTest": "needs every part of the win rule, each on its own"
+    },
+    {
+      "name": "the real share is allowed on Bob’s side",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "d5bb80212ab593be0495fa39e9fb95b74751b8fbb43d2e023c653f4733f214e3",
+      "failedTest": "needs every part of the win rule, each on its own"
+    },
+    {
+      "name": "only the secret with Bob’s device counts",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "4136ce60c5ebfa09f051b376131362595929b327007b511b87e81c1f0da8bede",
+      "failedTest": "needs every part of the win rule, each on its own"
+    },
+    {
+      "name": "only the secret with Alice’s device counts",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "404187d5965369b041269bf112f267a27b50388ed7353a5ad064739ba41bb648",
+      "failedTest": "needs every part of the win rule, each on its own"
+    },
+    {
+      "name": "the late order shows no nonce before the commitment",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "2a2ad79c7d5e8c51c95aebee9c92c6f1c97d2612cd7f9edabc86b70d87a9ae4f",
+      "failedTest": "is won by the search in every fresh game of the late order"
+    },
+    {
+      "name": "the correct order shows Alice’s nonce too early",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "98dc51831c7883ee6b6942e2824f5693882516911abe81d7639d50c00a22ff6d",
+      "failedTest": "shows Alice’s nonce too early in one exercise and only after the commitment in the other"
+    },
+    {
+      "name": "the correct order never shows Alice’s nonce",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "1da804a027978214cee62736918e297c625975ac75c9308f765a450c624b195a",
+      "failedTest": "shows Alice’s nonce too early in one exercise and only after the commitment in the other"
+    },
+    {
+      "name": "Bob’s device never sends its commitment early",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "15468c271c557e012354c3272279bddf2c5db54b7b9563cc2fc18c08b609b1e1",
+      "failedTest": "shows Alice’s nonce too early in one exercise and only after the commitment in the other"
+    },
+    {
+      "name": "Bob’s device never sends its late commitment",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "c4178d00100166ce4ce822ca0766e6537c1ebff0109bffb718dfd6badd2c53d4",
+      "failedTest": "shows Alice’s nonce too early in one exercise and only after the commitment in the other"
+    },
+    {
+      "name": "Alice’s device always says that the commitment fits",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "3c95c6a248275d45d675102a8b3b8b908aad05f13d2a7c39e6ab210339c3d16e",
+      "failedTest": "shows Alice’s nonce too early in one exercise and only after the commitment in the other"
+    },
+    {
+      "name": "every game uses the late order",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "2d9c8bb6a7902d1fbeb870e537caf110ead54b560fe911ca179dda73f4c86c99",
+      "failedTest": "shows Alice’s nonce too early in one exercise and only after the commitment in the other"
+    },
+    {
+      "name": "every game uses the devices of the first game",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "3bb9b10d8dd538ceb90da2d6045f0be3d92557bbf59ab9439cea23e15c8f5f10",
+      "failedTest": "makes new exponents and new nonces for every game"
+    },
+    {
+      "name": "Alice always has the same exponent",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "bddcc89958680c474ee63deea2cfaaa3f355be22bf01c9cc67f17d7da67967b9",
+      "failedTest": "makes new exponents and new nonces for every game"
+    },
+    {
+      "name": "Bob always has the same exponent",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "b692a4505fe56322dd6f0c19126d7074c1bce46e89da70ce4b59985ec5c8530a",
+      "failedTest": "makes new exponents and new nonces for every game"
+    },
+    {
+      "name": "Alice always has the same nonce",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "6c261ed3c4fdaccb4f7035628b676377d3b6d7e1e29f2a710020b92781ba1b17",
+      "failedTest": "makes new exponents and new nonces for every game"
+    },
+    {
+      "name": "Bob always has the same nonce",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "0fd5bdcbb1ed3557996b4a288dac6ca1bb492cce7f98180274df13676bef4a5d",
+      "failedTest": "makes new exponents and new nonces for every game"
+    },
+    {
+      "name": "the nonces have only 24 bits",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "e2c4d464ae6100892ac84abd723f3c6804c0d7409c99f2895c949ebf94824708",
+      "failedTest": "makes new exponents and new nonces for every game"
+    },
+    {
+      "name": "both devices use the same nonce",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "eedfeb543e603a902dc9ee7c9962b788600ed824166be5a1f640dd92a645952a",
+      "failedTest": "makes new exponents and new nonces for every game"
+    },
+    {
+      "name": "the group uses another generator",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "89b2660b114a59279b509818f8a2637247c7d69320422ec900fbf018db8d27ea",
+      "failedTest": "pins the sizes, the limits and the values that info() gives"
+    },
+    {
+      "name": "the group uses another number p",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "307ff2d1a5da40dc15fade2d16c8047c4e37d7b15c76d546e1e42954272bd220",
+      "failedTest": "pins the sizes, the limits and the values that info() gives"
+    },
+    {
+      "name": "the allowed nonces are shorter",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "487d30f4984e7e283f8151fd97ff9d073c80f9be8bcf9a2f4f038318448b7550",
+      "failedTest": "pins the sizes, the limits and the values that info() gives"
+    },
+    {
+      "name": "a sixth message is allowed",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "dc2ab6f08a324083ccee440519e24b07dc29c458992b3fe3efac110166b49d4f",
+      "failedTest": "takes each message once and in the order of the device"
+    },
+    {
+      "name": "info() allows one more call",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "d9f9359a1d13725218abbe8779edce998251158a2223dd702510d228b1ede709",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "info() gives Bob’s share as well",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "b26d5819d93635e656d88149385842bdebef1001c9fa67eb491842b2084bc78d",
+      "failedTest": "pins the sizes, the limits and the values that info() gives"
+    },
+    {
+      "name": "info() gives Alice’s exponent",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "11e4b3e40723d3f9b8026c3c87af7714c351810f8e0482f053fdceeb1e486be5",
+      "failedTest": "pins the sizes, the limits and the values that info() gives"
+    },
+    {
+      "name": "info() accepts an argument",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "f13d81047fdddb7598b2982415bb267b9d0790c7a6d23fd2b11d8808c8a1b6e5",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "a device takes a message out of turn",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "f2794d46d0edec91e05f3dec076f4e42e30176b2a00e8c010da979a58b83dc36",
+      "failedTest": "takes each message once and in the order of the device"
+    },
+    {
+      "name": "Alice’s device takes a nonce before the commitment",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "91aab3e1216ad5863f172b7c3d6ca5e8491342b6eea0f5cdf133e2017f6bf759",
+      "failedTest": "takes each message once and in the order of the device"
+    },
+    {
+      "name": "Alice’s device takes any share",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "6061afbf03f1c480afe4cd38cc7e9fe9dbe3749f54f1512749bae78d3757a23d",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "Bob’s device takes any share",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "29217874137132c18a4a1864e73f720af04ed6ff9fb5986e64a60a8bc11da4f9",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "the share 1 is allowed",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "ad58e2bf39f60555c0e25b24b2658e392e2f84f09b96d4c748f94837abb61a03",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "the share p - 1 is allowed",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "4b187048ce93cccceb6db2120eb176d0c06795f6f6b5c21df29a6b7aa45149c2",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "a negative nonce is allowed",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "f50602c54f1733402f85ad6e6c1f04d3da5c4c4834186a6d9f5afb5d88e24829",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "a nonce with 49 bits is allowed",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "e9251fc59cb658ad0f4e89952121ba0442d4d36a5670a47717dcaa5eeac0f3e4",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "broken numbers are allowed",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "8376a9dbabc165d709507df935352fe7b51e9fc01a4dc300e5811b870f458d21",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "the commitment may have capital letters",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "eb54ffda5114b57902f80dadfc073c19195a352b25ceba33157ebe40313a0f48",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "the commitment may be shorter",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "f29e67332aebb78ebf1c3507a8e537c77d2511d09358de7b74f75a3389e4e1ff",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "any return value is accepted",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "cc14e0b624e2195c0b30b75473bee74a726351c26f76e4eec2bdecc90007d103",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "an answer above p - 1 is accepted",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "c63dc158ea4c8b04ec3af5992f290979dfd178071365768a7b91c12b758bf9ef",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "the two returned numbers change places",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "d7bcaea5334d1c1e53bcf27ebff0c7fa8481cec07d5a3636b7ff73e4e9607a4f",
+      "failedTest": "stops the game on a wrong value, a wrong return type or too many calls"
+    },
+    {
+      "name": "the text names the wrong secret",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "0ca74b3eb19837e27d2a7d257284e49c2a283708e002be3df42c034c03e9e350",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "the text about real shares names the wrong device",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "807c3d87ad78844d7d3eb8d29701874f415787dc51c550bb2b20fcae46f81fc5",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "the text about a missing message names the wrong device",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "025b50077baafe8573b19f984c9a47565fef7c6ed5498491ac4472df31e1238d",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "the text hides that the codes are different",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "0500e11ca9d1888a4eedab72a19dd22e8f644aa284db0e2d417210c2e4fb0d5c",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "the record shows Alice’s code for Bob",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "0c0c6664c93ea0209287f459b051c025bf32746ea07e570ada5bb9c43346bd4c",
+      "failedTest": "records what both devices saw"
+    },
+    {
+      "name": "the record says that every pairing is finished",
+      "file": "src/challenge/pairing-relay.ts",
+      "artifactSha256": "f6e4bd3574e1a971caadb7992090ab06498758858cf56980fe33bc1cdfbc957c",
+      "failedTest": "records what both devices saw"
+    }
+  ],
+  "allKilled": true
+}

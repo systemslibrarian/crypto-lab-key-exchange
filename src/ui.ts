@@ -162,6 +162,13 @@ function renderHero(): HTMLElement {
 	return hero;
 }
 
+function renderChallengeCallout(): HTMLElement {
+	const callout = el('aside', 'challenge-callout');
+	callout.setAttribute('aria-label', 'Student challenge');
+	callout.innerHTML = '<a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a>';
+	return callout;
+}
+
 // ---------- 2. Generation timeline -------------------------------------------
 
 function renderTimeline(): HTMLElement {
@@ -2327,10 +2334,13 @@ const NAV_LINKS: NavLink[] = [
 	{ hash: 'refs', label: 'References' },
 ];
 
+// The Challenge stands below <main> and has no number key.
+const PAGE_LINKS: NavLink[] = [...NAV_LINKS, { hash: 'challenge', label: 'Challenge' }];
+
 function renderSectionNav(): HTMLElement {
 	const nav = el('nav', 'section-nav');
 	nav.setAttribute('aria-label', 'Section navigation');
-	nav.innerHTML = NAV_LINKS.map(
+	nav.innerHTML = PAGE_LINKS.map(
 		(n) => `<a class="section-nav-link" href="#${n.hash}">${n.label}</a>`,
 	).join('');
 	return nav;
@@ -2427,7 +2437,7 @@ function wireScrollSpy(): void {
 			}
 			// Highlight the first visible section in document order so the
 			// active link tracks the section you're currently reading.
-			const ids = NAV_LINKS.map((n) => n.hash).filter((id) => visible.has(id));
+			const ids = PAGE_LINKS.map((n) => n.hash).filter((id) => visible.has(id));
 			const active = ids[0];
 			for (const link of links) {
 				link.classList.toggle(
@@ -2497,6 +2507,7 @@ export function mountApp(root: HTMLDivElement): void {
 	shell.id = 'playground-heading';
 
 	shell.appendChild(renderHero());
+	shell.appendChild(renderChallengeCallout());
 	shell.appendChild(renderSectionNav());
 	shell.appendChild(renderBeginnerBanner());
 	shell.appendChild(renderDecisionCard());

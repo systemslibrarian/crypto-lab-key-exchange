@@ -1,0 +1,45 @@
+{
+  "source": "The RFC 9923 values are the FNV-1a 32-bit test values printed in RFC 9923, section 8.3. The pairing is a made-up example with fixed numbers.",
+  "computed_with": "bc for the powers modulo p, the OpenSSL command line (openssl dgst -sha256) for the commitments, and the PyPI package fnvhash 0.2.1 for FNV-1a. Neither the lab nor this kit produced these values.",
+  "rfc9923_fnv1a_32": {
+    "": "811c9dc5",
+    "a": "e40c292c",
+    "foobar": "bf9cf968"
+  },
+  "page_example": {
+    "shares": [
+      "Alice key",
+      "Bob key"
+    ],
+    "nonces": [
+      41,
+      73
+    ],
+    "code": "875",
+    "commitment": "1191e62cd8ea205c54cea83d0b15e6e7967b248c6c105d27e787631c5874d99b"
+  },
+  "p": 67108187,
+  "g": 2,
+  "exponent_of_alice": 31415926,
+  "exponent_of_bob": 27182818,
+  "exponent_for_alice": 16180339,
+  "exponent_for_bob": 14142135,
+  "alice_share": 59964747,
+  "bob_share": 40073268,
+  "share_for_alice": 24257193,
+  "share_for_bob": 23252913,
+  "secret_with_alice": 55176366,
+  "secret_with_bob": 12609696,
+  "alice_nonce": 141421356237309,
+  "bob_nonce": 173205080756887,
+  "nonce_for_bob": 223606797749978,
+  "bob_commitment": "6546a089de86768ebb9b788e57c57a9d601de358ae4738a55c0e607dea4b87af",
+  "code": "751",
+  "nonce_for_alice": 487,
+  "commitment_for_alice": "71436cf5e12cc08412a66f9b0ac280bd620d6bff262e423685b0a2cfeda38b42",
+  "early_nonce": 0,
+  "early_commitment": "ec31d1d9c4855db2c97aab78a4c57ab10eef2b2cee75af93908a9df64577455c",
+  "early_code": "004",
+  "honest_code": "242",
+  "honest_commitment": "67372d54288a21ffe1ff075636b0de3e532bdeaf033e396302f14332e9736a64"
+}

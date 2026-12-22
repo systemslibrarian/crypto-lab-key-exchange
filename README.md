@@ -16,6 +16,8 @@ main thread.
 
 The first three public-key generations rely on the hardness of the discrete-log problem in Z_p* or on an elliptic curve, which Shor's algorithm addresses in polynomial time on a sufficiently capable quantum computer. Fault tolerance controls errors. Q-Day for these exchanges would also require the capacity and speed to compromise real keys in practice. ML-KEM rests on the presumed hardness of Module-LWE over polynomial rings. [FIPS 203 §1](https://doi.org/10.6028/NIST.FIPS.203) describes it as currently believed to resist attacks by large-scale quantum computers. Hybrid key agreement combines two shared secrets to hedge the confidentiality of the handshake secret under the protocol’s security assumptions. The DH and ECDH primitives are implemented from scratch in TypeScript with deliberately tiny parameters so the math is visible; the discrete-log attack on Z_p* is real and runs in milliseconds. The ML-KEM step is **real ML-KEM-768 (FIPS 203)** from [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) — standardized parameters, full Module-LWE, NTT, and compression. The live hybrid calculator uses a four-byte toy Diffie–Hellman value and a real ML-KEM secret as inputs to standalone labelled HKDF-SHA-256. The TLS group X25519MLKEM768 concatenates two 32-byte secrets in ML-KEM-first order and passes the result to the TLS key schedule. RFC 10024 §6 relies on the TLS transcript in its security analysis. The browser exercise does not establish an authenticated channel, certify a random generator, or provide constant-time execution or guaranteed memory erasure.
 
+At the end of the page, the [Challenge](https://systemslibrarian.github.io/crypto-lab-key-exchange/#challenge) lets students write the attack on the short pairing code themselves in Python. They measure it twice: once with the commitment in the wrong order, and once in the correct order.
+
 ## Exhibits
 
 1. **Merkle-puzzle prequel.** Build and shuffle independent AES puzzles, let Bob brute-force one, compare Alice's and Bob's 128-bit secrets byte for byte, then run Eve over the transcript alone. The three-row work meter places measured AES calls beside the derived `3L`, `(|K|+1)/2`, and `((L+1)/2)·((|K|+1)/2)` predictions.
@@ -27,6 +29,34 @@ The first three public-key generations rely on the hardness of the discrete-log 
 7. **Compare, sizes, and dated history.** Put all five deployed generations on one screen, compare byte sizes, and follow the evidence-backed history now including Merkle's 1978 paper.
 8. **Shor and Module-LWE.** Inspect classical order finding and the DFT of a window of residues. Shor’s quantum circuit instead transforms the exponent register and may need repeated samples. Then toggle Module-LWE noise and run the actual modular solver to see why the error term matters.
 9. **Production and synthesis.** Connect the mechanisms to current deployments, then close with the three distinctions the lesson is designed to preserve.
+10. **Challenge.** Write Eve's program for the short-code pairing in Python, run it against new devices in every game, and see how often both users accept. See the next section.
+
+## Challenge: Relay the Short-Code Pairing in Python
+
+The [Challenge panel](https://systemslibrarian.github.io/crypto-lab-key-exchange/#challenge) lets students write and run Python in the page. It has two exercises at advanced level. Alice's device and Bob's device exist only inside the page, and nothing goes over a network.
+
+The program is Eve from section 3 of the page. She plays Bob to Alice's device and Alice to Bob's device. Both exercises have the same messages and the same win rule. Only the order of the answers is different:
+
+1. **The commitment comes too late.** Alice's device shows its nonce as soon as it has a share, and takes the commitment after that. This is the wrong order.
+2. **The commitment comes first.** Alice's device shows its nonce only when it already has the commitment, and Bob's device sends its commitment together with its share. This is the correct order, and here even the worked program almost always loses.
+
+- **What the program receives:** `p`, `g`, Alice's share, and the answers of the two devices. It can send five messages: a share, a commitment and a nonce to Alice's device, and a share and a nonce to Bob's device. Each device takes each message once and in this order.
+- **What it must return:** two whole numbers, the secret with Alice's device and the secret with Bob's device.
+- **How a game is won:** both devices have all their messages, Eve's nonce fits her commitment, both screens show the same three digits, neither device has the real share of the other one, and both returned secrets are right. An honest relay therefore never wins.
+
+Every game makes new secret exponents and two new nonces with 48 random bits. With short nonces, a program could take a commitment and try all nonces until one fits, and then the correct order would not help either. The page counts wins over 10 to 20 fresh games and shows the success rate with a 95% interval. An exception, a wrong return type, a message out of turn or a timeout stops the run as an error and is never counted as a win.
+
+The code has three digits, so a nonce that is chosen without knowledge of both codes fits with a chance of 1 in 1,000. This gives the predictions:
+
+| Program | Exercise 1 (too late) | Exercise 2 (first) |
+| --- | --- | --- |
+| Worked solution | wins every game, with 1,000 tried nonces on average | wins about 1 game in 1,000 |
+| Starter (passes every message on) | wins none | wins none |
+| Commitment made before the search | wins none: the nonce does not fit | wins none: the nonce does not fit |
+
+The results are about this lab's pairing model with three digits and a prime of 26 bits, not about Bluetooth or another real protocol. The shares and secrets come from `src/engine.ts`, and the codes and commitments come from `src/pairing.ts`, the same code that the exhibits use. The rules of the games are in `src/challenge/pairing-relay.ts`. [RFC 6189](https://doi.org/10.17487/RFC6189), sections 4.4.1.1 and 7, explains the same idea for encrypted calls: with a commitment, the attacker has only one guess. Python runs in the browser with Pyodide, which is served from this site and is loaded only after the first run.
+
+**Python kit.** The panel links to `key-exchange-python-kit.zip`, which plays the same games on your own computer. It needs Python 3.10 or newer and nothing else. Its source is in [`python/`](python/), with its own [README](python/README.md).
 
 ## When to Use It
 
@@ -113,6 +143,10 @@ What is tested, what is intentionally not tested, and how to run each:
 | Merkle puzzle + AES unit tests | `npm test` | The FIPS 197-upd1 Appendix B AES-128 block, all four blocks from NIST SP 800-38A F.1.1, 100 Alice/Bob agreements, transcript-only Eve input, the 1,024/1,024 textbook table break, the salted-table negative control, ambiguity restart, cap/cancel paths, exact counters, and a repeated Eve mean checked against variance-derived tolerance. |
 | Browser smoke | `npm run smoke` | Playwright/Chromium on three viewports (desktop 1280, iPhone 12, narrow 360×740). Exercises every interactive control end-to-end, the URL-hash deep-links, the keyboard shortcuts, the copy-to-clipboard chips, the EC curve plot, the MitM panel, the Shor cycle, and the Module-LWE matrices. Also pins the sourced figures corrected on 15 November 2026 — the finite-field parameter pairs and their 80-bit and 112-bit comparable strengths (SP 800-57 Part 1 Rev. 5, Table 2), ≈ 6 190 logical qubits for RSA-2048 (3n + 0.002·n·lg n, Gidney & Ekerå 2019), the demo curve's 18 affine points + ∞, the 2,272-byte ML-KEM contribution to the two key shares, `mlkem_secret ‖ x25519_secret` and its RFC 10024 § 4.3 citation, the RFC 9846 § 9.1 MUST/SHOULD split, ML-KEM's July 2022 selection, and the Cloudflare (2022) and AWS KMS (April 2025) deployment dates — so reverting any of them fails the run. Asserts no console errors and no horizontal overflow. |
 | Browser exhibit + WCAG suite | `npm run test:a11y` | The Playwright suite in `e2e/`: the WCAG A/AA gate at desktop, 380px, and 320px with Merkle and MitM results rendered; computed MitM outcomes; and `claims.spec.ts`, created for this extension, which independently recomputes every displayed Merkle work claim, reads both secrets, inspects the real worker payload, checks retirement/no-op behaviour, and reaches the §4.1d recovery fixture. It also cross-checks eight random noble AES blocks against WebCrypto AES-CBC's zero-IV first block. |
+| Challenge unit tests | `npm run test:unit` | 12 Vitest tests of the two pairing games: the fixture that other tools calculated, the order in which each value is shown, every part of the win rule on its own, new values in every game, refused values, and the chance of 1 in 1,000 over 20,000 games. The same command runs the 61 Node tests in `scripts/` first. |
+| Python kit tests | `npm run test:python` | 14 tests of the kit in `python/`, against the same fixture. `npm test` runs these tests and then `npm run test:unit`. |
+| Challenge mistakes | `npm run test:challenge-mutations` | 58 deliberate mistakes in the rules of the game. Each must change the build and fail the test that is named for it. The result is saved in `mutation-evidence-challenge.json`. |
+| Challenge in the browser | `npm run test:a11y` | `e2e/challenge.spec.ts` runs the starters, the solutions and the controls in the page and checks errors, links, the kit and accessibility. The WCAG gate also scans a finished and a stopped Challenge. |
 | Merkle review regressions | `npm test` | Exhaustive index/check separation, enumeration of independent search-cost distributions, and instrumented AES-call accounting. Mutation-report fixtures reject zero tests, browser crashes, setup failures, timeouts, signals, skips, retries, and unrelated assertions. |
 | Merkle verdict mutations | `npm run test:mutations` | Ten concrete patches in `mutations/ledger.json`; requires a clean committed tree. Each must compile, move the JavaScript bundle hash, and fail an assertion in its exact owning test, with a green control and `--retries=0`. Restoration rebuilds the original bundle and reruns the green owning test even when the mutant fails unexpectedly. Both CI and deployment enforce this gate. |
 | Accessibility audit | `npm run axe` | axe-core WCAG 2.1 A/AA against six configurations (3 viewport widths × 2 themes). Currently zero violations. |

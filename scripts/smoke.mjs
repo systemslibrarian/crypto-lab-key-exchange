@@ -162,11 +162,12 @@ async function run(label, deviceOpts) {
 	assert(toyBanners >= 2, `toy-parameter warning banners present (got ${toyBanners})`);
 
 	const navLinks = await page.locator('.section-nav-link').count();
-	assert(navLinks === 16, `section nav has 16 links (got ${navLinks})`);
+	assert(navLinks === 17, `section nav has 17 links (got ${navLinks})`);
 	const sizeRows = await page.locator('.size-row').count();
 	assert(sizeRows === 5, `sizes section has 5 rows (got ${sizeRows})`);
 	const histItems = await page.locator('.hist-item').count();
-	assert(histItems === 10, `history timeline has 10 items (got ${histItems})`);
+	// 11 = the original 10 + the experimental post-quantum TLS 1.2 entry (00c2afa).
+	assert(histItems === 11, `history timeline has 11 items (got ${histItems})`);
 	const deployments = await page.locator('#production .panel-card').count();
 	assert(deployments === 5, `production section has 5 deployments (got ${deployments})`);
 	const refs = await page.locator('.ref-row').count();

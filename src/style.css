@@ -597,3 +597,64 @@ button {
 #further-reading ul { padding-left: 1.25rem; }
 #further-reading li + li { margin-top: 0.9rem; }
 #further-reading a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 0.12em; }
+
+/* ---- Student Challenge (the shared panel brings its own stylesheet) ------- */
+.page-shell > .challenge-callout {
+  margin: 18px 0 0;
+}
+.challenge-callout a {
+  font-weight: 700;
+}
+
+#challenge {
+  /* The shared panel reads these names. They point at this lab's own colours. */
+  --student-accent: var(--accent);
+  --student-accent-hover: var(--accent-ink);
+  --student-accent-ink: var(--on-accent);
+  --student-bg: var(--input-bg);
+  --student-bg-raised: var(--panel-strong);
+  --student-surface: var(--panel);
+  --student-surface-2: var(--panel-strong);
+  --student-surface-3: var(--panel-strong);
+  --student-border: var(--line);
+  --student-border-strong: var(--border-strong);
+  --student-text: var(--ink);
+  --student-text-dim: var(--ink-soft);
+  --student-text-muted: var(--ink-soft);
+  --student-neutral: var(--ink-soft);
+  --student-neutral-bg: var(--panel-strong);
+  --student-ok: var(--accent-4);
+  --student-ok-bg: color-mix(in srgb, var(--accent-4) 12%, var(--page-bg));
+  --student-ok-ink: var(--ink-strong);
+  --student-warning: var(--accent-3);
+  --student-warning-bg: color-mix(in srgb, var(--accent-3) 12%, var(--page-bg));
+  --student-alarm: var(--accent-2);
+  --student-alarm-bg: color-mix(in srgb, var(--accent-2) 12%, var(--page-bg));
+  --student-alarm-ink: var(--ink-strong);
+  --student-mono: var(--mono);
+  --student-display: var(--sans);
+  --on-accent: #0b1512;
+  box-sizing: border-box;
+  width: min(1180px, calc(100% - 32px));
+  margin: 0 auto 24px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background-color: var(--panel);
+  box-shadow: var(--shadow);
+  scroll-margin-top: 96px;
+}
+[data-theme="light"] #challenge { --on-accent: #ffffff; }
+/* The page draws a box around inline code. A program needs none. */
+#challenge pre code { padding: 0; border: 0; background: none; font-size: inherit; }
+/* The game record has its own boxes, so its values need no chip of their own. */
+#challenge .student-query code { padding: 0; border: 0; background: none; border-radius: 0; }
+/* Some code fonts draw -> and <= as one sign, which a beginner cannot type. */
+#challenge, #challenge :is(#student-code, input, select, pre, code) { font-variant-ligatures: none; }
+
+@media (max-width: 720px) {
+  #challenge {
+    width: min(1180px, calc(100% - 20px));
+    padding: 22px 14px;
+  }
+}

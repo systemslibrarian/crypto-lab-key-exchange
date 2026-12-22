@@ -6,6 +6,7 @@ import {
 	discreteLogAttack,
 	ecdh,
 } from './engine.ts';
+import { mountPairingChallenge } from './student-challenge.ts';
 import { mountApp } from './ui.ts';
 
 // Dev-only self-test. Surfaces engine correctness in the console so the
@@ -27,6 +28,20 @@ mountApp(document.querySelector<HTMLDivElement>('#app')!);
 const reading = document.getElementById('further-reading');
 const footer = document.querySelector('#app footer[role="contentinfo"]');
 if (reading && footer) reading.after(footer);
+
+const challenge = document.getElementById('challenge');
+if (challenge) {
+	mountPairingChallenge(challenge);
+
+	// Earlier Challenge links in the Crypto Lab catalog used these two names.
+	const openOldLinks = (): void => {
+		if (location.hash !== '#student-adversary' && location.hash !== '#attack-challenge') return;
+		history.replaceState(null, '', `${location.pathname}${location.search}#challenge`);
+		challenge.scrollIntoView({ block: 'start' });
+	};
+	openOldLinks();
+	window.addEventListener('hashchange', openOldLinks);
+}
 
 (function initThemeToggle() {
 	const button = document.getElementById('theme-toggle') as HTMLButtonElement | null;
