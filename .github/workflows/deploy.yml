@@ -22,9 +22,9 @@ jobs:
       - name: Verify reviewed parent and changed files
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "36972ab550911cdcecbc165911ab4da97bc6c470"
+          test "$(git rev-parse HEAD^)" = "00c2afaaf0bbe9a8ef13df4f3b7c16f17363e867"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort > /tmp/lesson-reviewed-paths
-          printf '%s\n' .github/workflows/ci.yml .github/workflows/deploy.yml e2e/deployment-and-sizes.spec.ts src/data.ts src/ui.ts | diff - /tmp/lesson-reviewed-paths
+          printf '%s\n' .github/workflows/deploy.yml | diff - /tmp/lesson-reviewed-paths
           test "$(git rev-parse HEAD:.github/workflows/ci.yml)" = "10ca88a68b7e563b3cc35970a2693d3910979aac"
           test "$(git rev-parse HEAD:e2e/deployment-and-sizes.spec.ts)" = "54e74a2a7a4b367756685b258ac381d2310db3fc"
           test "$(git rev-parse HEAD:src/data.ts)" = "0247afa359d817c680aa129fa6f002ea44486a14"
@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: '24.24.0'
       - run: npm ci --no-audit --no-fund
-      - run: node --experimental-strip-types --no-warnings --test --test-name-pattern 'diffieHellman: classic textbook|mlkemEncapsulateDemo: real FIPS|ML-KEM-768 KAT|hybridCombine: RFC 10024' scripts/engine.test.mjs
+      - run: node --experimental-strip-types --no-warnings --test --test-name-pattern 'classic textbook|real FIPS 203 sizes|ML-KEM-768 KAT|RFC 10024 order' scripts/engine.test.mjs
       - run: npm run build
       - run: npm exec -- playwright install --with-deps chromium --only-shell
       - run: |
