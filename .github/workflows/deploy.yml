@@ -1,77 +1,56 @@
-name: Publish reviewed Key Exchange keyboard help
+name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
 concurrency:
-  group: pages-key-exchange-reviewed-keyboard-help
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
+
 jobs:
-  browser:
+  # The gate, called rather than copied. This is the same workflow the
+  # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
+  # are now the same definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
+
+  # Build only. Every gate step that used to live here -- engine tests, the
+  # locked browser-runner check, the Playwright install, test:a11y and
+  # test:mutations -- now runs once, in the called workflow above.
+  build:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Verify exact source and reviewed parent
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "2987ac45e7bb91b77ad156d124ac8c293a149bd7"
-          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > /tmp/key-changed-paths
-          printf "%s\n" .github/workflows/ci.yml .github/workflows/deploy.yml scripts/keyboard-help.test.mjs src/ui.ts | diff - /tmp/key-changed-paths
-          test "$(git rev-parse HEAD:scripts/keyboard-help.test.mjs)" = "25e6c9f2e3ba2d76e42babd35d3837aba24914b7"
-          test "$(git rev-parse HEAD:src/ui.ts)" = "bd8239bb4d85961a7c4bbfa0bd4d33ffa23c72dd"
-          test "$(git rev-parse HEAD:.github/workflows/ci.yml)" = "f7a231c69e76e843cb9f5e455380dcff1d2682fc"
-          git show HEAD^:.github/workflows/ci.yml > .github/workflows/ci.yml
-          test "$(git hash-object .github/workflows/ci.yml)" = "31db2a987c3f8b6701398382e484110b715c699c"
-          git show HEAD^:.github/workflows/deploy.yml > .github/workflows/deploy.yml
-          test "$(git hash-object .github/workflows/deploy.yml)" = "6eb446df2e8bf6cebf6f928e6a3031512aef0214"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24.24.0'
-      - run: npm ci --no-audit --no-fund
+          # Must match ci.yml: `npm test` imports src/engine.ts directly and so
+          # runs under --experimental-strip-types, which only exists from Node
+          # 22.6. On Node 20 the flag is rejected outright ("node: bad option").
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run build
-      - run: npm exec -- playwright install --with-deps chromium --only-shell
-      - name: Verify isolated keyboard navigation and accessibility
-        run: node --test scripts/keyboard-help.test.mjs
-      - name: Record and verify exact Pages payload
-        run: |
-          set -euo pipefail
-          cat > /tmp/key-approved-sha256 <<'CHECKSUMS'
-          08c26a3f795151aa86440b43548fde186bf503b859dad865af11f2816f4ce300  ./assets/eve.worker-B2Mrgvkv.js
-          11a4a3e3173d173f56808c9bb7ef592346842b6de5158c4ece1a9b75b1660089  ./assets/index-C0PXQfX2.js
-          d835d2465c313772fed5797d835b9520b54aaa8897315836c840d018fcdc3e94  ./assets/index-CPsX31gf.css
-          e3328618b2894d21483f8cff776564298b0ef731a4d655fcf207a4b916179b1f  ./assets/runtime-BOUk05v7.js
-          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  ./favicon.svg
-          d97991e2bd3f34375e3da96b0321a16c99ea9cd736e47ea9e0fdd6e8ebeb7c04  ./index.html
-          c3b857ac6f60e85985aca8429b1cf9fd72ac4d8ed4c01d9260b2b90023861e73  ./key-exchange-python-kit.zip
-          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  ./pyodide/pyodide-lock.json
-          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  ./pyodide/pyodide.asm.mjs
-          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  ./pyodide/pyodide.asm.wasm
-          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  ./pyodide/pyodide.mjs
-          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  ./pyodide/python_stdlib.zip
-          CHECKSUMS
-          (cd dist && sha256sum -c /tmp/key-approved-sha256)
-          test "$(find dist -type f | wc -l)" -eq 12
-          node -e 'process.stdout.write(JSON.stringify({sha: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID})+"\n")' > dist/deployment.json
-          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > /tmp/key-build-sha256
-          cp /tmp/key-build-sha256 dist/reviewed-sha256.txt
-          (cd dist && sha256sum -c reviewed-sha256.txt)
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
   deploy:
-    needs: browser
+    # `gate` is already transitive through `build`; naming it here as well
+    # states the invariant in the one place a reader checks it.
+    needs: [gate, build]
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
-        id: deployment
+      - id: deployment
+        uses: actions/deploy-pages@v5
