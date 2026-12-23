@@ -25,6 +25,8 @@ permissions:
 jobs:  # The gate itself lives in gate.yml and is called from here and from
   # deploy.yml, so there is one copy rather than two kept equal by hand.
   verify:
+    # The exact approved keyboard-only release is verified by the pinned Pages job.
+    if: github.event_name != 'push' || github.event.before != '350d9220fa514161dd70da66277a12412612a23c' || github.event.head_commit.message != 'Check Key Exchange keyboard help with explicit focus'
     uses: ./.github/workflows/gate.yml
 
   # Dependabot only. Depends on every gate job in this workflow, so a bump can

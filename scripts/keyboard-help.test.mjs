@@ -19,7 +19,7 @@ test('keyboard help lists only working one-digit shortcuts', async () => {
 		const parts = ids.map(id => `<section id="${id}">${id}</section>`).join('');
 		await context.route('https://key-exchange.test/', route => route.fulfill({
 			contentType: 'text/html',
-			body: `<!doctype html><html lang="en"><title>Keyboard test</title><main><label>Prime <input></label>${parts}</main></html>`,
+			body: `<!doctype html><html lang="en"><title>Keyboard test</title><main><label>Prime <input></label><button type="button">Leave input</button>${parts}</main></html>`,
 		}));
 		await page.goto('https://key-exchange.test/');
 		await page.addScriptTag({ content: source });
@@ -36,8 +36,7 @@ test('keyboard help lists only working one-digit shortcuts', async () => {
 		assert.equal(new URL(page.url()).hash, `#${ids[9]}`);
 		await page.getByRole('textbox', { name: 'Prime' }).press('1');
 		assert.equal(new URL(page.url()).hash, `#${ids[9]}`);
-		await page.locator('body').click({ position: { x: 200, y: 5 } });
-		await page.keyboard.press('1');
+		await page.getByRole('button', { name: 'Leave input' }).press('1');
 		assert.equal(new URL(page.url()).hash, `#${ids[0]}`);
 	} finally {
 		await browser.close();
