@@ -1,81 +1,56 @@
-name: Publish reviewed Key Exchange native kit notice
+name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
 concurrency:
-  group: pages-key-exchange-reviewed-native-kit
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
+
 jobs:
-  browser:
+  # The gate, called rather than copied. This is the same workflow the
+  # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
+  # are now the same definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
+
+  # Build only. Every gate step that used to live here -- engine tests, the
+  # locked browser-runner check, the Playwright install, test:a11y and
+  # test:mutations -- now runs once, in the called workflow above.
+  build:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Verify exact source and reviewed parent
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "0c2fc5918cc580434207c5eb8b2dfe5ba0ece579"
-          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > /tmp/key-notice-changed-paths
-          printf "%s\n" .github/workflows/ci.yml .github/workflows/deploy.yml README.md e2e/native-kit-notice.spec.ts python/README.md src/native-kit-notice.ts src/student-challenge.ts | diff - /tmp/key-notice-changed-paths
-          test "$(git rev-parse HEAD:README.md)" = "069dcf6f7b05b4bedea459921679adc46b780048"
-          test "$(git rev-parse HEAD:python/README.md)" = "86054aaa6b09c55c77e921f7d3db3042ab0f5a3f"
-          test "$(git rev-parse HEAD:src/native-kit-notice.ts)" = "148d849dd4cdca2ffd33dbe72d1163b5b300a44b"
-          test "$(git rev-parse HEAD:src/student-challenge.ts)" = "5657a7f24accca8111401c106651acc5aec65b55"
-          test "$(git rev-parse HEAD:e2e/native-kit-notice.spec.ts)" = "1c5df8280b167c753c4fc706f8527442ea6a36f0"
-          test "$(git rev-parse HEAD:.github/workflows/ci.yml)" = "ad8aa1b9638e255894ae75a00e919318f7c9a49b"
-          git show HEAD^:.github/workflows/ci.yml > .github/workflows/ci.yml
-          test "$(git hash-object .github/workflows/ci.yml)" = "31db2a987c3f8b6701398382e484110b715c699c"
-          git show HEAD^:.github/workflows/deploy.yml > .github/workflows/deploy.yml
-          test "$(git hash-object .github/workflows/deploy.yml)" = "6eb446df2e8bf6cebf6f928e6a3031512aef0214"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24.24.0'
-      - run: npm ci --no-audit --no-fund
-      - run: node --experimental-strip-types --no-warnings --test --test-name-pattern='classic textbook example agrees|both ends derive the same key' scripts/engine.test.mjs
+          # Must match ci.yml: `npm test` imports src/engine.ts directly and so
+          # runs under --experimental-strip-types, which only exists from Node
+          # 22.6. On Node 20 the flag is rejected outright ("node: bad option").
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run build
-      - run: npm exec -- playwright install --with-deps chromium --only-shell
-      - name: Verify the native download notice and accessibility
-        run: npm exec -- playwright test e2e/native-kit-notice.spec.ts --project=chromium --workers=1 --retries=0
-      - name: Record and verify exact Pages payload
-        run: |
-          set -euo pipefail
-          cat > /tmp/key-notice-approved-sha256 <<'CHECKSUMS'
-          08c26a3f795151aa86440b43548fde186bf503b859dad865af11f2816f4ce300  ./assets/eve.worker-B2Mrgvkv.js
-          66c496bf81e861fa125c9fa792f119efd6637a1ae27d1dcb605969fa3b8ce5c1  ./assets/index-7VT_PKc0.css
-          7396c82cb5d03a41d48287ac4266b12d18c259cb731a96091a860be12de82c59  ./assets/index-C1YttaCC.js
-          4b9d92d39f8ed464af515090505cba83b34114a967ae285ceb9d06c8605cdce0  ./assets/runtime-DusOPy6Q.js
-          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  ./favicon.svg
-          e3968aca75b91908375ee5af8f8625f81f513c6b4baf7befece3e492e574ddb2  ./index.html
-          77c748bbfbf816fe5e32f1508557e79b9bc18eee7af83c9736ed3f1255022868  ./key-exchange-python-kit.zip
-          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  ./pyodide/pyodide-lock.json
-          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  ./pyodide/pyodide.asm.mjs
-          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  ./pyodide/pyodide.asm.wasm
-          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  ./pyodide/pyodide.mjs
-          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  ./pyodide/python_stdlib.zip
-          CHECKSUMS
-          (cd dist && sha256sum -c /tmp/key-notice-approved-sha256)
-          test "$(find dist -type f | wc -l)" -eq 12
-          node -e 'process.stdout.write(JSON.stringify({sha: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID})+"\n")' > dist/deployment.json
-          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > /tmp/key-notice-build-sha256
-          cp /tmp/key-notice-build-sha256 dist/reviewed-sha256.txt
-          (cd dist && sha256sum -c reviewed-sha256.txt)
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
   deploy:
-    needs: browser
+    # `gate` is already transitive through `build`; naming it here as well
+    # states the invariant in the one place a reader checks it.
+    needs: [gate, build]
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
-        id: deployment
+      - id: deployment
+        uses: actions/deploy-pages@v5
