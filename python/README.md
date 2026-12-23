@@ -2,7 +2,11 @@
 
 This kit plays the same games as the
 [Challenge on the page](https://systemslibrarian.github.io/crypto-lab-key-exchange/#challenge),
-on your own computer. You need Python 3.10 or newer. There is nothing to install, and no game uses a network.
+on your own computer. You need Python 3.10 or newer. There is nothing to install.
+
+The supplied games run offline. The native runner executes the selected file with your local
+account’s permissions, including access to files and the network available to that account.
+Run only your own or trusted Python files.
 
 ## Start here
 

@@ -56,7 +56,7 @@ The code has three digits, so a nonce that is chosen without knowledge of both c
 
 The results are about this lab's pairing model with three digits and a prime of 26 bits, not about Bluetooth or another real protocol. The shares and secrets come from `src/engine.ts`, and the codes and commitments come from `src/pairing.ts`, the same code that the exhibits use. The rules of the games are in `src/challenge/pairing-relay.ts`. [RFC 6189](https://doi.org/10.17487/RFC6189), sections 4.4.1.1 and 7, explains the same idea for encrypted calls: with a commitment, the attacker has only one guess. Python runs in the browser with Pyodide, which is served from this site and is loaded only after the first run.
 
-**Python kit.** The panel links to `key-exchange-python-kit.zip`, which plays the same games on your own computer. It needs Python 3.10 or newer and nothing else. Its source is in [`python/`](python/), with its own [README](python/README.md).
+**Python kit.** The panel links to `key-exchange-python-kit.zip`, which plays the same games on your own computer. It needs Python 3.10 or newer and nothing else. Run only your own or trusted Python files. The native runner executes them with your local account’s permissions. Its source is in [`python/`](python/), with its own [README](python/README.md).
 
 ## When to Use It
 
