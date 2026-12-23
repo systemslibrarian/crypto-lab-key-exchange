@@ -1,6 +1,23 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('hybrid teaching distinguishes group-specific order and parameter choices', async ({ page }) => {
+  await page.goto('./#hybrid');
+  const order = page.getByText('How does this differ from the TLS hybrid group?', { exact: true });
+  await order.focus();
+  await order.press('Enter');
+  const hybrid = page.locator('#hybrid');
+  await expect(hybrid).toContainText('ML-KEM comes first for X25519MLKEM768');
+  await expect(hybrid).toContainText('The two SecP hybrid groups place ECDHE first');
+  await expect(hybrid.getByRole('link', { name: 'RFC 10024 § 5' })).toBeVisible();
+  await expect(hybrid).toContainText('the first secret comes from a scheme with a certified implementation');
+  const guidance = page.getByText('Need post-quantum confidentiality', { exact: true });
+  await expect(guidance.locator('..')).toContainText('Follow the parameter set required by your protocol and deployment');
+  const scan = await new AxeBuilder({ page }).include('#hybrid')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('ML-KEM sizes and PQ3 refresh scope are explicit', async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 900 });
   await page.goto('./#compare');

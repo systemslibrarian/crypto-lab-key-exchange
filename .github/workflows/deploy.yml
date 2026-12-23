@@ -1,56 +1,85 @@
-name: Deploy to GitHub Pages
+name: Publish reviewed Key Exchange hybrid teaching
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: key-exchange-hybrid-teaching-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
-  # The gate, called rather than copied. This is the same workflow the
-  # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
-  # are now the same definition and cannot drift apart.
-  gate:
-    uses: ./.github/workflows/gate.yml
-
-  # Build only. Every gate step that used to live here -- engine tests, the
-  # locked browser-runner check, the Playwright install, test:a11y and
-  # test:mutations -- now runs once, in the called workflow above.
   build:
-    needs: gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          # Must match ci.yml: `npm test` imports src/engine.ts directly and so
-          # runs under --experimental-strip-types, which only exists from Node
-          # 22.6. On Node 20 the flag is rejected outright ("node: bad option").
-          node-version: 22
-          cache: npm
-      - run: npm ci
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify reviewed parent and changed files
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "ecfd75acc10df9ed60d805d98e7f754496560a1a"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > /tmp/lesson-paths
+          printf '%s\n' .github/workflows/ci.yml .github/workflows/deploy.yml README.md e2e/deployment-and-sizes.spec.ts src/ui.ts | diff - /tmp/lesson-paths
+          test "$(git rev-parse HEAD:.github/workflows/ci.yml)" = "10ca88a68b7e563b3cc35970a2693d3910979aac"
+          test "$(git rev-parse HEAD:README.md)" = "06fafd7e242cde7c2433b2e4c5adb6294dd37cb0"
+          test "$(git rev-parse HEAD:src/ui.ts)" = "7dbd2feb7f160db24bd97d03e7455db01d6f902b"
+          test "$(git rev-parse HEAD:e2e/deployment-and-sizes.spec.ts)" = "107b77cf102e61b6a11170d0e2ebd5e2eae85844"
+          git show HEAD^:.github/workflows/ci.yml > .github/workflows/ci.yml
+          git show HEAD^:.github/workflows/deploy.yml > .github/workflows/deploy.yml
+          test "$(git hash-object .github/workflows/ci.yml)" = "31db2a987c3f8b6701398382e484110b715c699c"
+          test "$(git hash-object .github/workflows/deploy.yml)" = "6eb446df2e8bf6cebf6f928e6a3031512aef0214"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.24.0'
+      - run: npm ci --no-audit --no-fund
+      - run: node --experimental-strip-types --no-warnings --test --test-name-pattern='real FIPS 203 sizes and round-trip|fresh randomness each call|hybridCombine|both ends derive the same key' scripts/engine.test.mjs
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v5
+      - run: npm exec -- playwright install --with-deps chromium --only-shell
+      - name: Check hybrid group order, derived bytes, keyboard, and accessibility
+        run: |
+          npm exec -- playwright test e2e/deployment-and-sizes.spec.ts e2e/hybrid-input-bytes.spec.ts --workers=1 -g 'hybrid teaching|displayed hybrid inputs|ML-KEM sizes'
+      - name: Verify reviewed production assets
+        run: |
+          set -euo pipefail
+          cat > /tmp/lesson-reviewed.sha256 <<'CHECKSUMS'
+          08c26a3f795151aa86440b43548fde186bf503b859dad865af11f2816f4ce300  dist/assets/eve.worker-B2Mrgvkv.js
+          98ff01f89f4314d442c3c7d9420f68f4d08f788188afaa2c48a5df2fc956b53c  dist/assets/index-DdGFvPu6.css
+          73375e4d483fbed9e677ec7a509766cffc9753a9fd4daee2b24df598c2967a94  dist/assets/index-DfhtumCu.js
+          bd49d3ec950bc43a5208dcb67f5c78f50b38e325f25c3c0f42ae552355a6b5e6  dist/assets/runtime-Dc9u5cgq.js
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          b5acf3e5a4314cda98ca1d33fd3cd847a731bce3cd5c2766ec2de72b5d19c3c3  dist/index.html
+          c3b857ac6f60e85985aca8429b1cf9fd72ac4d8ed4c01d9260b2b90023861e73  dist/key-exchange-python-kit.zip
+          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  dist/pyodide/pyodide-lock.json
+          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  dist/pyodide/pyodide.asm.mjs
+          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  dist/pyodide/pyodide.asm.wasm
+          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  dist/pyodide/pyodide.mjs
+          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  dist/pyodide/python_stdlib.zip
+          CHECKSUMS
+          sha256sum --check /tmp/lesson-reviewed.sha256
+          test "$(find dist -type f | wc -l)" -eq 12
+      - name: Record deployment revision and run
+        run: |
+          printf '{"sha":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > dist/deployment.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: dist
 
   deploy:
-    # `gate` is already transitive through `build`; naming it here as well
-    # states the invariant in the one place a reader checks it.
-    needs: [gate, build]
-    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

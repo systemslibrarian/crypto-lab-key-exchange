@@ -1334,7 +1334,7 @@ function renderHybridSection(state: SharedSecrets, getDh: () => number | null): 
         TLS feeds the result into its key schedule and binds traffic keys to the handshake transcript.
         See <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-4.3">RFC 10024 § 4.3</a>.
         <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-6">Section 6</a> relies on the TLS transcript in its security analysis. The confidentiality hedge applies under those protocol assumptions. Peer authentication is a separate check.</p>
-      <p>ML-KEM comes first for X25519MLKEM768. The two SecP hybrid groups place ECDHE first, as specified in <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-4.3">RFC 10024 §§ 4.1–4.3</a>.</p>
+      <p>ML-KEM comes first for X25519MLKEM768. The two SecP hybrid groups place ECDHE first. <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-5">RFC 10024 § 5</a> explains the choice: for the FIPS-approved derivation it describes, the first secret comes from a scheme with a certified implementation. Follow the order specified for the negotiated group.</p>
       <p>The two key-share payloads include 2,272 extra bytes from ML-KEM-768 compared with
         X25519 alone. The client sends 1,184 + 32 = 1,216 bytes and the server sends
         1,088 + 32 = 1,120 bytes. These counts exclude TLS framing and other handshake fields.</p>
@@ -1460,7 +1460,7 @@ function renderDecisionCard(): HTMLElement {
 			</div>
 			<div class="decision-row">
 				<p class="hero-metric-label">Need post-quantum confidentiality</p>
-				<p class="panel-copy"><strong>Use ML-KEM (FIPS 203).</strong> The first standardised post-quantum KEM. ML-KEM-768 is the common middle-ground parameter set (NIST Cat 3).</p>
+				<p class="panel-copy"><strong>Use a protocol that specifies ML-KEM.</strong> FIPS 203 defines three parameter sets. ML-KEM-768 targets NIST security category 3 and is the set specified for X25519MLKEM768. Follow the parameter set required by your protocol and deployment.</p>
 			</div>
 			<div class="decision-row">
 				<p class="hero-metric-label">Migrating today</p>
