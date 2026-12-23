@@ -1,0 +1,8 @@
+[
+  { "id": "curve-lens", "title": "Curve Lens" },
+  { "id": "hybrid-wire", "title": "Hybrid Wire" },
+  { "id": "pq-tls-handshake", "title": "PQ TLS Handshake" },
+  { "id": "x3dh-wire", "title": "X3DH Wire" },
+  { "id": "noise-pipe", "title": "Noise Pipe" },
+  { "id": "agreeing-in-public", "title": "Agreeing in Public" }
+]

@@ -1,6 +1,6 @@
 {
   "checkedUtc": "2026-12-21T12:20:59.131949+00:00",
-  "scope": "Bibliographic DOI, author and edition checks for defining constructions and secure-implementation standards. No changes to cryptographic algorithms, attack exercises, hardness estimates or existing research claims; rollout acceptance states unchanged.",
+  "scope": "Bibliographic DOI, author and edition checks for defining constructions, secure-implementation standards, and the research and attack papers in Further reading. No changes to cryptographic algorithms, attack exercises, hardness estimates or existing research claims; rollout acceptance states unchanged.",
   "records": [
     {
       "catalogId": "CL18696",
@@ -53,6 +53,99 @@
       "crossrefPages": null,
       "officialSource": "https://www.rfc-editor.org/info/rfc10024",
       "crossrefSource": "https://api.crossref.org/works/10.17487/RFC10024"
+    },
+    {
+      "doi": "10.1109/tit.1976.1055638",
+      "title": "New directions in cryptography",
+      "authors": [
+        "Whitfield Diffie",
+        "Martin E. Hellman"
+      ],
+      "year": 1976,
+      "venue": "IEEE Transactions on Information Theory 22(6)",
+      "publisher": "Institute of Electrical and Electronics Engineers",
+      "pages": "644-654",
+      "officialSource": "https://doi.org/10.1109/tit.1976.1055638",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1109/tit.1976.1055638",
+      "catalogId": "CL10131",
+      "catalogRowAtCheck": 28403,
+      "editionNote": "The catalog row gives the 2022 reprint DOI 10.1145/3549993.3550007 (Democratizing Cryptography, ACM). The citation uses the 1976 journal DOI; OpenAlex title, year 1976 and first author match the catalog row.",
+      "citation": "W. Diffie, M. E. Hellman. New directions in cryptography. IEEE Transactions on Information Theory 22(6), 1976, pp. 644-654.",
+      "checkedUtc": "2026-12-23"
+    },
+    {
+      "doi": "10.1007/978-3-642-03356-8_22",
+      "title": "Merkle Puzzles Are Optimal — An O(n2)-Query Attack on Any Key Exchange from a Random Oracle",
+      "authors": [
+        "Boaz Barak",
+        "Mohammad Mahmoody"
+      ],
+      "year": 2009,
+      "venue": "Advances in Cryptology - CRYPTO 2009 (Lecture Notes in Computer Science)",
+      "publisher": "Springer",
+      "pages": "374-390",
+      "officialSource": "https://doi.org/10.1007/978-3-642-03356-8_22",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-642-03356-8_22",
+      "catalogId": "CL13159",
+      "catalogRowAtCheck": 36976,
+      "editionNote": "OpenAlex has no abstract for this record; the note stays at the title and the claim the lab already makes about the paper. The catalog gives the second author as Mohammad Mahmoody-Ghidary, the byline used in the citation.",
+      "citation": "B. Barak, M. Mahmoody-Ghidary. Merkle Puzzles Are Optimal: An O(n²)-Query Attack on Any Key Exchange from a Random Oracle. Advances in Cryptology (CRYPTO 2009), 2009, pp. 374-390.",
+      "checkedUtc": "2026-12-23"
+    },
+    {
+      "doi": "10.1007/11535218_19",
+      "title": "Secure Communications over Insecure Channels Based on Short Authenticated Strings",
+      "authors": [
+        "Serge Vaudenay"
+      ],
+      "year": 2005,
+      "venue": "Advances in Cryptology - CRYPTO 2005 (Lecture Notes in Computer Science)",
+      "publisher": "Springer",
+      "pages": "309-326",
+      "officialSource": "https://doi.org/10.1007/11535218_19",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/11535218_19",
+      "catalogId": "CL16221",
+      "catalogRowAtCheck": 41153,
+      "editionNote": "OpenAlex has no abstract for this record; the note stays at the title and the OpenAlex keywords (peer-to-peer authentication, public key authentication, Bluetooth pairing).",
+      "citation": "S. Vaudenay. Secure Communications over Insecure Channels Based on Short Authenticated Strings. Advances in Cryptology (CRYPTO 2005), 2005, pp. 309-326.",
+      "checkedUtc": "2026-12-23"
+    },
+    {
+      "doi": "10.1137/s0097539795293172",
+      "title": "Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer",
+      "authors": [
+        "Peter W. Shor"
+      ],
+      "year": 1997,
+      "venue": "SIAM Journal on Computing 26(5)",
+      "publisher": "Society for Industrial and Applied Mathematics",
+      "pages": "1484-1509",
+      "officialSource": "https://doi.org/10.1137/s0097539795293172",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1137/s0097539795293172",
+      "catalogId": "ARX-quant-ph-9508027v2",
+      "catalogRowAtCheck": 27762,
+      "catalogYearAtCheck": 1996,
+      "editionNote": "The catalog row is the arXiv record quant-ph/9508027v2 and gives 1996, the year of that revision; OpenAlex dates the journal article 1997-10-01, the year cited. DOI, title and first author match.",
+      "citation": "P. W. Shor. Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer. SIAM Journal on Computing 26(5), 1997, pp. 1484-1509.",
+      "checkedUtc": "2026-12-23"
+    },
+    {
+      "doi": "10.22331/q-2021-04-15-433",
+      "title": "How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits",
+      "authors": [
+        "Craig Gidney",
+        "Martin Ekerå"
+      ],
+      "year": 2021,
+      "venue": "Quantum 5",
+      "publisher": "Verein zur Förderung des Open Access Publizierens in den Quantenwissenschaften",
+      "pages": "433",
+      "officialSource": "https://doi.org/10.22331/q-2021-04-15-433",
+      "metadataSource": "https://api.openalex.org/works/doi:10.22331/q-2021-04-15-433",
+      "catalogId": "ARX-1905.09749v3",
+      "catalogRowAtCheck": 32046,
+      "citation": "C. Gidney, M. Ekerå. How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits. Quantum 5, 2021, p. 433.",
+      "checkedUtc": "2026-12-23"
     }
   ]
 }

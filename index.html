@@ -158,15 +158,36 @@
 
 <section id="further-reading" aria-labelledby="further-reading-title">
     <h2 id="further-reading-title">Further reading</h2>
-    <p>Specifications and construction references for the protocols and primitives used in this lab.</p>
+    <p>The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.</p>
     <ul role="list">
-      <li role="listitem"><strong>X25519 and X448.</strong> A. Langley, M. Hamburg, S. Turner. Elliptic Curves for Security. RFC 7748, RFC Editor, 2016. <a href="https://doi.org/10.17487/RFC7748" target="_blank" rel="noopener noreferrer">doi:10.17487/RFC7748</a>. The function and interoperability reference for the curve-based key-agreement examples.</li>
-      <li role="listitem"><strong>ML-KEM standard.</strong> National Institute of Standards and Technology (US). Module-lattice-based key-encapsulation mechanism standard. FIPS 203, National Institute of Standards and Technology (U.S.), 2024. <a href="https://doi.org/10.6028/NIST.FIPS.203" target="_blank" rel="noopener noreferrer">doi:10.6028/NIST.FIPS.203</a>. The defining standard for the ML-KEM example.</li>
-      <li role="listitem"><strong>Hybrid key agreement in TLS.</strong> K. Kwiatkowski, P. Kampanakis, B. E. Westerbaan, D. Stebila. Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3. RFC 10024, 2026. <a href="https://doi.org/10.17487/RFC10024" target="_blank" rel="noopener noreferrer">doi:10.17487/RFC10024</a>. The published protocol reference for the hybrid key-agreement comparison.</li>
+      <li><strong>Original Diffie-Hellman paper.</strong> W. Diffie, M. E. Hellman. New directions in cryptography. IEEE Transactions on Information Theory 22(6), 1976, pp. 644-654. <a href="https://doi.org/10.1109/tit.1976.1055638" target="_blank" rel="noopener noreferrer">doi:10.1109/tit.1976.1055638</a>. Sets out the problem that every generation on this page answers, agreeing on keys without a secure channel to distribute them, and suggests how new kinds of cryptographic systems can solve it; the Live Diffie–Hellman panel runs the 1976 exchange with toy numbers.</li>
+      <li><strong>Quadratic limit of Merkle puzzles.</strong> B. Barak, M. Mahmoody-Ghidary. Merkle Puzzles Are Optimal: An O(n²)-Query Attack on Any Key Exchange from a Random Oracle. Advances in Cryptology (CRYPTO 2009), 2009, pp. 374-390. <a href="https://doi.org/10.1007/978-3-642-03356-8_22" target="_blank" rel="noopener noreferrer">doi:10.1007/978-3-642-03356-8_22</a>. Gives an eavesdropper that breaks any key exchange built only from a random oracle with O(n²) oracle queries when the honest parties make n, so the quadratic gap that Eve&#39;s work meter measures in the Merkle-puzzle section is the most such a scheme can give, as that section&#39;s real-scale card says.</li>
+      <li><strong>Short authenticated strings.</strong> S. Vaudenay. Secure Communications over Insecure Channels Based on Short Authenticated Strings. Advances in Cryptology (CRYPTO 2005), 2005, pp. 309-326. <a href="https://doi.org/10.1007/11535218_19" target="_blank" rel="noopener noreferrer">doi:10.1007/11535218_19</a>. Shows how two peers can authenticate their public keys over an insecure channel by checking only a short string over an authenticated channel, with Bluetooth pairing among its uses: the setting of the short-code pairing panel and of the Challenge, where Eve relays the pairing and the order of the commitment decides whether she can win.</li>
+      <li><strong>X25519 and X448.</strong> A. Langley, M. Hamburg, S. Turner. Elliptic Curves for Security. RFC 7748, RFC Editor, 2016. <a href="https://doi.org/10.17487/RFC7748" target="_blank" rel="noopener noreferrer">doi:10.17487/RFC7748</a>. The function and interoperability reference for the curve-based key-agreement examples.</li>
+      <li><strong>Shor&#39;s algorithm.</strong> P. W. Shor. Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer. SIAM Journal on Computing 26(5), 1997, pp. 1484-1509. <a href="https://doi.org/10.1137/s0097539795293172" target="_blank" rel="noopener noreferrer">doi:10.1137/s0097539795293172</a>. Gives efficient randomized algorithms for factoring and for discrete logarithms on a quantum computer: the threat to the discrete-log generations that the Shor section models with classical order finding, following §5 of this paper.</li>
+      <li><strong>Cost of Shor&#39;s algorithm at 2048 bits.</strong> C. Gidney, M. Ekerå. How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits. Quantum 5, 2021, p. 433. <a href="https://doi.org/10.22331/q-2021-04-15-433" target="_blank" rel="noopener noreferrer">doi:10.22331/q-2021-04-15-433</a>. Estimates what factoring and finite-field discrete logarithms would cost on a noisy superconducting qubit grid, counting repeated attempts and layout: the source of the RSA-2048 and 2048-bit Diffie–Hellman rows in the Shor section&#39;s resource table.</li>
+      <li><strong>ML-KEM standard.</strong> National Institute of Standards and Technology (US). Module-lattice-based key-encapsulation mechanism standard. FIPS 203, National Institute of Standards and Technology (U.S.), 2024. <a href="https://doi.org/10.6028/NIST.FIPS.203" target="_blank" rel="noopener noreferrer">doi:10.6028/NIST.FIPS.203</a>. The defining standard for the ML-KEM example.</li>
+      <li><strong>Hybrid key agreement in TLS.</strong> K. Kwiatkowski, P. Kampanakis, B. E. Westerbaan, D. Stebila. Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3. RFC 10024, 2026. <a href="https://doi.org/10.17487/RFC10024" target="_blank" rel="noopener noreferrer">doi:10.17487/RFC10024</a>. The published protocol reference for the hybrid key-agreement comparison.</li>
     </ul>
   </section>
 
 <!-- END GENERATED FURTHER READING -->
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+<nav class="related-demos" aria-labelledby="related-demos-title">
+    <h2 id="related-demos-title">Related demos</h2>
+    <ul role="list">
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-curve-lens/">Curve Lens</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-hybrid-wire/">Hybrid Wire</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-pq-tls-handshake/">PQ TLS Handshake</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-x3dh-wire/">X3DH Wire</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-noise-pipe/">Noise Pipe</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-agreeing-in-public/">Agreeing in Public</a></li>
+    </ul>
+  </nav>
+
+<!-- END GENERATED RELATED DEMOS -->
 
 
     <script type="module" src="/src/main.ts"></script>

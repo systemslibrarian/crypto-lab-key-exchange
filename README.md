@@ -98,16 +98,6 @@ npm install
 npm run dev
 ```
 
-## Related Demos
-
-- [crypto-lab-curve-lens](https://systemslibrarian.github.io/crypto-lab-curve-lens/) — ECC and ECDH on Curve25519 and P-256 up close.
-- [crypto-lab-hybrid-wire](https://systemslibrarian.github.io/crypto-lab-hybrid-wire/) — the X25519 + ML-KEM-768 hybrid wire protocol end to end.
-- [crypto-lab-pq-tls-handshake](https://systemslibrarian.github.io/crypto-lab-pq-tls-handshake/) — X25519MLKEM768 inside the TLS 1.3 key schedule.
-- [crypto-lab-x3dh-wire](https://systemslibrarian.github.io/crypto-lab-x3dh-wire/) — Signal's X3DH key agreement.
-- [crypto-lab-noise-pipe](https://systemslibrarian.github.io/crypto-lab-noise-pipe/) — Noise handshake patterns over X25519.
-- [crypto-lab-agreeing-in-public](https://systemslibrarian.github.io/crypto-lab-agreeing-in-public/) — the beginner version of agreeing on a secret while a watcher sees every message.
-- [crypto-lab-grover](https://systemslibrarian.github.io/crypto-lab-grover/) — why generic quantum search erases the classical Merkle-puzzle gap.
-
 ## How to Teach From It
 
 If you have **5 minutes** — the time it takes a manager to skim:
@@ -175,10 +165,30 @@ CI runs `build + test + smoke + axe` on every push to `main` and on every PR (`.
 
 <!-- BEGIN GENERATED FURTHER READING -->
 
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
+- **Original Diffie-Hellman paper.** W. Diffie, M. E. Hellman. New directions in cryptography. IEEE Transactions on Information Theory 22(6), 1976, pp. 644-654. [doi:10.1109/tit.1976.1055638](https://doi.org/10.1109/tit.1976.1055638). Sets out the problem that every generation on this page answers, agreeing on keys without a secure channel to distribute them, and suggests how new kinds of cryptographic systems can solve it; the Live Diffie–Hellman panel runs the 1976 exchange with toy numbers.
+- **Quadratic limit of Merkle puzzles.** B. Barak, M. Mahmoody-Ghidary. Merkle Puzzles Are Optimal: An O(n²)-Query Attack on Any Key Exchange from a Random Oracle. Advances in Cryptology (CRYPTO 2009), 2009, pp. 374-390. [doi:10.1007/978-3-642-03356-8_22](https://doi.org/10.1007/978-3-642-03356-8_22). Gives an eavesdropper that breaks any key exchange built only from a random oracle with O(n²) oracle queries when the honest parties make n, so the quadratic gap that Eve's work meter measures in the Merkle-puzzle section is the most such a scheme can give, as that section's real-scale card says.
+- **Short authenticated strings.** S. Vaudenay. Secure Communications over Insecure Channels Based on Short Authenticated Strings. Advances in Cryptology (CRYPTO 2005), 2005, pp. 309-326. [doi:10.1007/11535218_19](https://doi.org/10.1007/11535218_19). Shows how two peers can authenticate their public keys over an insecure channel by checking only a short string over an authenticated channel, with Bluetooth pairing among its uses: the setting of the short-code pairing panel and of the Challenge, where Eve relays the pairing and the order of the commitment decides whether she can win.
 - **X25519 and X448.** A. Langley, M. Hamburg, S. Turner. Elliptic Curves for Security. RFC 7748, RFC Editor, 2016. [doi:10.17487/RFC7748](https://doi.org/10.17487/RFC7748). The function and interoperability reference for the curve-based key-agreement examples.
+- **Shor's algorithm.** P. W. Shor. Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer. SIAM Journal on Computing 26(5), 1997, pp. 1484-1509. [doi:10.1137/s0097539795293172](https://doi.org/10.1137/s0097539795293172). Gives efficient randomized algorithms for factoring and for discrete logarithms on a quantum computer: the threat to the discrete-log generations that the Shor section models with classical order finding, following §5 of this paper.
+- **Cost of Shor's algorithm at 2048 bits.** C. Gidney, M. Ekerå. How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits. Quantum 5, 2021, p. 433. [doi:10.22331/q-2021-04-15-433](https://doi.org/10.22331/q-2021-04-15-433). Estimates what factoring and finite-field discrete logarithms would cost on a noisy superconducting qubit grid, counting repeated attempts and layout: the source of the RSA-2048 and 2048-bit Diffie–Hellman rows in the Shor section's resource table.
 - **ML-KEM standard.** National Institute of Standards and Technology (US). Module-lattice-based key-encapsulation mechanism standard. FIPS 203, National Institute of Standards and Technology (U.S.), 2024. [doi:10.6028/NIST.FIPS.203](https://doi.org/10.6028/NIST.FIPS.203). The defining standard for the ML-KEM example.
 - **Hybrid key agreement in TLS.** K. Kwiatkowski, P. Kampanakis, B. E. Westerbaan, D. Stebila. Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3. RFC 10024, 2026. [doi:10.17487/RFC10024](https://doi.org/10.17487/RFC10024). The published protocol reference for the hybrid key-agreement comparison.
 
 <!-- END GENERATED FURTHER READING -->
 
-The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
+## Related demos
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [Curve Lens](https://systemslibrarian.github.io/crypto-lab-curve-lens/)
+- [Hybrid Wire](https://systemslibrarian.github.io/crypto-lab-hybrid-wire/)
+- [PQ TLS Handshake](https://systemslibrarian.github.io/crypto-lab-pq-tls-handshake/)
+- [X3DH Wire](https://systemslibrarian.github.io/crypto-lab-x3dh-wire/)
+- [Noise Pipe](https://systemslibrarian.github.io/crypto-lab-noise-pipe/)
+- [Agreeing in Public](https://systemslibrarian.github.io/crypto-lab-agreeing-in-public/)
+
+<!-- END GENERATED RELATED DEMOS -->
+
+The page and these two lists share `src/reading.json` and `src/related.json`. Run `npm run reading:write` in the application directory after editing either; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
