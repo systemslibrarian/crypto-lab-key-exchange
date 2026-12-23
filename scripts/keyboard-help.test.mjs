@@ -13,10 +13,11 @@ const source = stripTypeScriptTypes(`${navigation}\n${keyboard}\nwireKeyboardSho
 test('keyboard help lists only working one-digit shortcuts', async () => {
 	const browser = await chromium.launch();
 	try {
-		const page = await browser.newPage();
+		const context = await browser.newContext();
+		const page = await context.newPage();
 		const ids = Array.from(navigation.matchAll(/hash: '([^']+)'/g), ([, id]) => id);
 		const parts = ids.map(id => `<section id="${id}">${id}</section>`).join('');
-		await page.route('https://key-exchange.test/', route => route.fulfill({
+		await context.route('https://key-exchange.test/', route => route.fulfill({
 			contentType: 'text/html',
 			body: `<!doctype html><html lang="en"><title>Keyboard test</title><main><label>Prime <input></label>${parts}</main></html>`,
 		}));
