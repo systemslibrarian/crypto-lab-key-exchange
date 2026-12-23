@@ -2308,7 +2308,7 @@ function renderRefs(): HTMLElement {
 	return section;
 }
 
-// ---------- Section nav ------------------------------------------------------
+// ---------- Exhibit strip ----------------------------------------------------
 
 interface NavLink {
 	hash: string;
@@ -2334,15 +2334,18 @@ const NAV_LINKS: NavLink[] = [
 	{ hash: 'refs', label: 'References' },
 ];
 
-// The Challenge stands below <main> and has no number key.
+// The Challenge panel is the last part of <main> and has no number key.
 const PAGE_LINKS: NavLink[] = [...NAV_LINKS, { hash: 'challenge', label: 'Challenge' }];
 
+// The exhibit strip every lab shares: one numbered cell per part, Challenge last.
+// The number is aria-hidden, so each link is named by its title alone.
 function renderSectionNav(): HTMLElement {
-	const nav = el('nav', 'section-nav');
-	nav.setAttribute('aria-label', 'Section navigation');
-	nav.innerHTML = PAGE_LINKS.map(
-		(n) => `<a class="section-nav-link" href="#${n.hash}">${n.label}</a>`,
-	).join('');
+	const nav = el('nav', 'exhibit-strip');
+	nav.setAttribute('aria-label', 'Exhibits');
+	nav.innerHTML = `<ol role="list">${PAGE_LINKS.map(
+		(n, i) =>
+			`<li><a class="exhibit-strip-item" href="#${n.hash}"><span class="exhibit-strip-num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span> ${n.label}</a></li>`,
+	).join('')}</ol>`;
 	return nav;
 }
 
@@ -2357,8 +2360,8 @@ function wireDeepLink(): void {
 	});
 }
 
-// Sticky-nav scroll-spy: as sections cross above the middle of the viewport
-// we mark the matching nav link as is-active. IntersectionObserver lets us
+// Strip scroll-spy: as sections cross above the middle of the viewport
+// we mark the matching strip link with aria-current. IntersectionObserver lets us
 // skip the scroll-listener-on-every-pixel pattern; we rebuild active state
 // only when something actually crosses the threshold.
 // Number keys 1–9 + 0 jump to the corresponding nav link. Pressing "?"
@@ -2423,9 +2426,8 @@ function wireKeyboardShortcuts(): void {
 }
 
 function wireScrollSpy(): void {
-	const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.section-nav-link'));
+	const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.exhibit-strip-item'));
 	if (links.length === 0) return;
-	const linkByHash = new Map(links.map((l) => [l.getAttribute('href')?.slice(1) ?? '', l]));
 	const visible = new Set<string>();
 
 	const observer = new IntersectionObserver(
@@ -2440,20 +2442,11 @@ function wireScrollSpy(): void {
 			const ids = PAGE_LINKS.map((n) => n.hash).filter((id) => visible.has(id));
 			const active = ids[0];
 			for (const link of links) {
-				link.classList.toggle(
-					'is-active',
-					link.getAttribute('href') === `#${active}`,
-				);
 				if (link.getAttribute('href') === `#${active}`) {
-					link.setAttribute('aria-current', 'location');
+					link.setAttribute('aria-current', 'true');
 				} else {
 					link.removeAttribute('aria-current');
 				}
-			}
-			// Auto-scroll the nav so the active link is in view (mobile-friendly).
-			if (active) {
-				const activeLink = linkByHash.get(active);
-				activeLink?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
 			}
 		},
 		{ rootMargin: '-20% 0% -65% 0%' },
@@ -2467,39 +2460,37 @@ function wireScrollSpy(): void {
 	}
 }
 
-// ---------- 8. Footer (scripture) -------------------------------------------
+// ---------- Review date and status (end of the last exhibit) ---------------
+// The scripture footer is static in index.html, after Further reading and Related demos.
 
-function renderFooter(): HTMLElement {
-	const footer = el('footer', 'lab-section');
-	// Explicit role: this <footer> is nested inside <main id="app">, where the
-	// implicit contentinfo landmark would otherwise be suppressed.
-	footer.setAttribute('role', 'contentinfo');
+function renderReviewStatus(): HTMLElement {
+	const meta = el('div', 'footer-meta');
 	const reviewed = '2026-06';
-	footer.innerHTML = `
-		<div class="footer-meta">
-			<div class="footer-meta-item">
-				<p class="hero-metric-label">Last reviewed</p>
-				<p class="mono-inline">${reviewed}</p>
-			</div>
-			<div class="footer-meta-item">
-				<p class="hero-metric-label">Status</p>
-				<p class="panel-copy">Educational use only. Tiny parameters by design — they exist so the math is visible and the discrete-log break can run in milliseconds. Use a vetted library (BoringSSL, OpenSSL, liboqs, libsodium, BouncyCastle) for production.</p>
-			</div>
+	meta.innerHTML = `
+		<div class="footer-meta-item">
+			<p class="hero-metric-label">Last reviewed</p>
+			<p class="mono-inline">${reviewed}</p>
 		</div>
-		<p class="scripture">"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31</p>
+		<div class="footer-meta-item">
+			<p class="hero-metric-label">Status</p>
+			<p class="panel-copy">Educational use only. Tiny parameters by design — they exist so the math is visible and the discrete-log break can run in milliseconds. Use a vetted library (BoringSSL, OpenSSL, liboqs, libsodium, BouncyCastle) for production.</p>
+		</div>
 	`;
-	return footer;
+	return meta;
 }
 
 // ---------- mountApp ---------------------------------------------------------
 
-export function mountApp(root: HTMLDivElement): void {
+export function mountApp(root: HTMLElement): void {
 	const state: SharedSecrets = { kem: '' };
 
-	const shell = el('div', 'page-shell');
-	shell.id = 'playground-heading';
-
-	shell.appendChild(renderHero());
+	// The lesson's parts go straight into <main>, ahead of the Challenge panel that index.html
+	// already holds there, so `main > section` lists every exhibit with the Challenge last.
+	const shell = document.createDocumentFragment();
+	const hero = renderHero();
+	// The lab's own skip link (#playground-heading) lands on the top of the lesson.
+	hero.id = 'playground-heading';
+	shell.appendChild(hero);
 	shell.appendChild(renderChallengeCallout());
 	shell.appendChild(renderSectionNav());
 	shell.appendChild(renderBeginnerBanner());
@@ -2519,14 +2510,15 @@ export function mountApp(root: HTMLDivElement): void {
 	shell.appendChild(renderShor());
 	shell.appendChild(renderModuleLwe());
 	shell.appendChild(renderSynthesis());
-	shell.appendChild(renderRefs());
-	shell.appendChild(renderFooter());
+	const refs = renderRefs();
+	refs.appendChild(renderReviewStatus());
+	shell.appendChild(refs);
 
-	root.replaceChildren(shell);
+	root.prepend(shell);
 
 	wireDeepLink();
 	window.addEventListener('hashchange', wireDeepLink);
 	wireScrollSpy();
 	wireKeyboardShortcuts();
-	wireCopyButtons(shell);
+	wireCopyButtons(root);
 }

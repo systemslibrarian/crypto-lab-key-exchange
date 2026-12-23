@@ -153,8 +153,13 @@
   })();
 </script>
     <a class="skip-link" href="#playground-heading">Skip to content</a>
-    <main id="app"></main>
-    <section id="challenge" class="challenge-shell" aria-label="Challenge"></section><!-- BEGIN GENERATED FURTHER READING -->
+    <!-- One content column: <main> (the lesson, mounted by src/ui.ts ahead of the Challenge panel),
+         then Further reading, Related demos and the verse, outside <main> in the same column. -->
+    <div class="page-column">
+    <main id="app">
+    <section id="challenge" class="challenge-shell" aria-label="Challenge"></section>
+    </main>
+<!-- BEGIN GENERATED FURTHER READING -->
 
 <section id="further-reading" aria-labelledby="further-reading-title">
     <h2 id="further-reading-title">Further reading</h2>
@@ -189,6 +194,10 @@
 
 <!-- END GENERATED RELATED DEMOS -->
 
+    <footer class="scripture-footer">
+      <p>So whether you eat or drink or whatever you do, do it all for the glory of God. — 1 Corinthians 10:31</p>
+    </footer>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

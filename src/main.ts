@@ -22,12 +22,7 @@ if (import.meta.env.DEV) {
 	console.groupEnd();
 }
 
-mountApp(document.querySelector<HTMLDivElement>('#app')!);
-
-// Keep the page footer after the static reading and related-demos sections and outside the main landmark.
-const pageEnd = document.querySelector('.related-demos') ?? document.getElementById('further-reading');
-const footer = document.querySelector('#app footer[role="contentinfo"]');
-if (pageEnd && footer) pageEnd.after(footer);
+mountApp(document.querySelector<HTMLElement>('#app')!);
 
 const challenge = document.getElementById('challenge');
 if (challenge) {

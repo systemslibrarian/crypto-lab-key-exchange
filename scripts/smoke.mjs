@@ -161,8 +161,8 @@ async function run(label, deviceOpts) {
 	const toyBanners = await page.locator('.toy-banner').count();
 	assert(toyBanners >= 2, `toy-parameter warning banners present (got ${toyBanners})`);
 
-	const navLinks = await page.locator('.section-nav-link').count();
-	assert(navLinks === 17, `section nav has 17 links (got ${navLinks})`);
+	const navLinks = await page.locator('.exhibit-strip-item').count();
+	assert(navLinks === 17, `exhibit strip has 17 links (got ${navLinks})`);
 	const sizeRows = await page.locator('.size-row').count();
 	assert(sizeRows === 5, `sizes section has 5 rows (got ${sizeRows})`);
 	const histItems = await page.locator('.hist-item').count();
