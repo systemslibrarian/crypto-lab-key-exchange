@@ -1618,9 +1618,31 @@
 }
 
 /* Keyboard-shortcuts help dialog */
+.kbd-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+
+.kbd-settings label {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2rem;
+}
+
 .kbd-help {
   position: fixed;
   inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  margin: 0;
   background-color: rgba(15, 12, 22, 0.6);
   display: grid;
   place-items: center;
@@ -1628,7 +1650,7 @@
   padding: 18px;
 }
 
-.kbd-help[hidden] {
+.kbd-help:not([open]) {
   display: none;
 }
 

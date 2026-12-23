@@ -2338,13 +2338,17 @@ const NAV_LINKS: NavLink[] = [
 const PAGE_LINKS: NavLink[] = [...NAV_LINKS, { hash: 'challenge', label: 'Challenge' }];
 const NUMBER_KEYS = '1234567890';
 const KEYBOARD_LINKS = NAV_LINKS.slice(0, NUMBER_KEYS.length);
+const SHORTCUTS_PREFERENCE = 'key-exchange-single-key-shortcuts';
 
 // The exhibit strip every lab shares: one numbered cell per part, Challenge last.
 // The number is aria-hidden, so each link is named by its title alone.
 function renderSectionNav(): HTMLElement {
 	const nav = el('nav', 'exhibit-strip');
 	nav.setAttribute('aria-label', 'Exhibits');
-	nav.innerHTML = `<ol role="list">${PAGE_LINKS.map(
+	nav.innerHTML = `<div class="kbd-settings">
+		<label><input id="single-key-shortcuts" type="checkbox" checked /> Enable single-key shortcuts</label>
+		<button id="show-keyboard-help" class="tab-button" type="button" aria-haspopup="dialog" aria-controls="keyboard-help">Keyboard shortcuts</button>
+	</div><ol role="list">${PAGE_LINKS.map(
 		(n, i) =>
 			`<li><a class="exhibit-strip-item" href="#${n.hash}"><span class="exhibit-strip-num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span> ${n.label}</a></li>`,
 	).join('')}</ol>`;
@@ -2366,33 +2370,43 @@ function wireDeepLink(): void {
 // we mark the matching strip link with aria-current. IntersectionObserver lets us
 // skip the scroll-listener-on-every-pixel pattern; we rebuild active state
 // only when something actually crosses the threshold.
-// Number keys 1–9 + 0 jump to the corresponding nav link. Pressing "?"
-// toggles a compact help dialog. Shortcuts are suppressed when the user
-// is typing into an input — pressing "1" inside the prime field should
-// type a 1, not navigate.
+// Single-key navigation is optional and never runs while the user is typing.
 function wireKeyboardShortcuts(): void {
-	const help = document.createElement('div');
+	const shortcuts = document.querySelector<HTMLInputElement>('#single-key-shortcuts')!;
+	const showHelp = document.querySelector<HTMLButtonElement>('#show-keyboard-help')!;
+	try {
+		shortcuts.checked = localStorage.getItem(SHORTCUTS_PREFERENCE) !== 'off';
+	} catch {
+		// The control still works for this page when storage is unavailable.
+	}
+	shortcuts.addEventListener('change', () => {
+		try {
+			localStorage.setItem(SHORTCUTS_PREFERENCE, shortcuts.checked ? 'on' : 'off');
+		} catch {
+			// Keep the learner’s current choice in the checkbox.
+		}
+	});
+
+	const help = document.createElement('dialog');
+	help.id = 'keyboard-help';
 	help.className = 'kbd-help';
-	help.setAttribute('role', 'dialog');
-	help.setAttribute('aria-modal', 'true');
 	help.setAttribute('aria-labelledby', 'kbd-help-title');
-	help.hidden = true;
 	help.innerHTML = `
 		<div class="kbd-help-card">
 			<h3 id="kbd-help-title">Keyboard shortcuts</h3>
+			<p>Single-key shortcuts can be turned off next to the exhibit links.</p>
 			<dl>
 				${KEYBOARD_LINKS.map((n, i) => `<dt><kbd>${NUMBER_KEYS[i]}</kbd></dt><dd>Jump to ${n.label}</dd>`).join('')}
 				<dt><kbd>?</kbd></dt><dd>Toggle this help</dd>
 				<dt><kbd>Esc</kbd></dt><dd>Close help</dd>
 			</dl>
-			<button type="button" class="kbd-help-close tab-button">Close</button>
+			<button type="button" class="kbd-help-close tab-button" autofocus>Close</button>
 		</div>
 	`;
 	document.body.appendChild(help);
 	const closeBtn = help.querySelector<HTMLButtonElement>('.kbd-help-close')!;
-	closeBtn.addEventListener('click', () => {
-		help.hidden = true;
-	});
+	showHelp.addEventListener('click', () => help.showModal());
+	closeBtn.addEventListener('click', () => help.close());
 
 	function isTyping(): boolean {
 		const a = document.activeElement;
@@ -2402,18 +2416,14 @@ function wireKeyboardShortcuts(): void {
 	}
 
 	document.addEventListener('keydown', (e: KeyboardEvent) => {
-		if (e.metaKey || e.ctrlKey || e.altKey) return;
-		if (e.key === 'Escape' && !help.hidden) {
-			help.hidden = true;
-			return;
-		}
-		if (isTyping()) return;
+		if (!shortcuts.checked || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isTyping()) return;
 		if (e.key === '?') {
-			help.hidden = !help.hidden;
-			if (!help.hidden) closeBtn.focus();
+			if (help.open) help.close();
+			else help.showModal();
 			e.preventDefault();
 			return;
 		}
+		if (help.open) return;
 		const target = e.key.length === 1 ? KEYBOARD_LINKS[NUMBER_KEYS.indexOf(e.key)] : undefined;
 		if (!target) return;
 		const destination = document.getElementById(target.hash);

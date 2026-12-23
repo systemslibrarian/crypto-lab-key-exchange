@@ -6,9 +6,19 @@ import AxeBuilder from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
 
 const file = await readFile(new URL('../src/ui.ts', import.meta.url), 'utf8');
-const navigation = file.slice(file.indexOf('const NAV_LINKS:'), file.indexOf('// The exhibit strip'));
+const navigation = file.slice(file.indexOf('const NAV_LINKS:'), file.indexOf('function wireDeepLink()'));
 const keyboard = file.slice(file.indexOf('function wireKeyboardShortcuts()'), file.indexOf('function wireScrollSpy()'));
-const source = stripTypeScriptTypes(`${navigation}\n${keyboard}\nwireKeyboardShortcuts();`);
+const source = stripTypeScriptTypes(`
+	function el(tag, className) {
+		const element = document.createElement(tag);
+		element.className = className;
+		return element;
+	}
+	${navigation}
+	${keyboard}
+	document.querySelector('main').prepend(renderSectionNav());
+	wireKeyboardShortcuts();
+`);
 
 test('keyboard help lists only working one-digit shortcuts', async () => {
 	const browser = await chromium.launch();
@@ -37,6 +47,33 @@ test('keyboard help lists only working one-digit shortcuts', async () => {
 		await page.getByRole('textbox', { name: 'Prime' }).press('1');
 		assert.equal(new URL(page.url()).hash, `#${ids[9]}`);
 		await page.getByRole('button', { name: 'Leave input' }).press('1');
+		assert.equal(new URL(page.url()).hash, `#${ids[0]}`);
+
+		const preference = page.getByRole('checkbox', { name: 'Enable single-key shortcuts' });
+		const openHelp = page.getByRole('button', { name: 'Keyboard shortcuts' });
+		await preference.press('Space');
+		assert.equal(await preference.isChecked(), false);
+		await openHelp.press('0');
+		assert.equal(new URL(page.url()).hash, `#${ids[0]}`);
+		await openHelp.press('?');
+		assert.equal(await help.isVisible(), false);
+		await openHelp.press('Enter');
+		assert.equal(await help.isVisible(), true);
+		await page.keyboard.press('Escape');
+		assert.equal(await help.isVisible(), false);
+		assert.equal(await openHelp.evaluate(element => element === document.activeElement), true);
+
+		const settings = await new AxeBuilder({ page }).include('.kbd-settings')
+			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+		assert.deepEqual(settings.violations.map(({ id }) => id), []);
+		await page.reload();
+		await page.addScriptTag({ content: source });
+		assert.equal(await preference.isChecked(), false);
+		await page.getByRole('link', { name: 'Generations' }).press('Enter');
+		assert.equal(new URL(page.url()).hash, '#generations');
+		await preference.press('Space');
+		assert.equal(await preference.isChecked(), true);
+		await openHelp.press('1');
 		assert.equal(new URL(page.url()).hash, `#${ids[0]}`);
 	} finally {
 		await browser.close();

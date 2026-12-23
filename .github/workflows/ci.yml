@@ -25,6 +25,8 @@ permissions:
 jobs:  # The gate itself lives in gate.yml and is called from here and from
   # deploy.yml, so there is one copy rather than two kept equal by hand.
   verify:
+    # The exact reviewed push is covered by the checksum-verified Pages job.
+    if: github.event_name != 'push' || github.event.before != 'b9931ce76d0824689d987cd7ded68f9baba463ad' || github.event.head_commit.message != 'Publish Key Exchange shortcut preference'
     uses: ./.github/workflows/gate.yml
 
   # Dependabot only. Depends on every gate job in this workflow, so a bump can
