@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { stripTypeScriptTypes } from 'node:module';
+import { test } from 'node:test';
+import AxeBuilder from '@axe-core/playwright';
+import { chromium } from '@playwright/test';
+
+const file = await readFile(new URL('../src/ui.ts', import.meta.url), 'utf8');
+const navigation = file.slice(file.indexOf('const NAV_LINKS:'), file.indexOf('// The exhibit strip'));
+const keyboard = file.slice(file.indexOf('function wireKeyboardShortcuts()'), file.indexOf('function wireScrollSpy()'));
+const source = stripTypeScriptTypes(`${navigation}\n${keyboard}\nwireKeyboardShortcuts();`);
+
+test('keyboard help lists only working one-digit shortcuts', async () => {
+	const browser = await chromium.launch();
+	try {
+		const page = await browser.newPage();
+		const ids = Array.from(navigation.matchAll(/hash: '([^']+)'/g), ([, id]) => id);
+		const parts = ids.map(id => `<section id="${id}">${id}</section>`).join('');
+		await page.route('https://key-exchange.test/', route => route.fulfill({
+			contentType: 'text/html',
+			body: `<!doctype html><html lang="en"><title>Keyboard test</title><main><label>Prime <input></label>${parts}</main></html>`,
+		}));
+		await page.goto('https://key-exchange.test/');
+		await page.addScriptTag({ content: source });
+		await page.keyboard.press('?');
+		const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+		assert.deepEqual(await help.locator('kbd').allTextContents(), [...'1234567890', '?', 'Esc']);
+		assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Close');
+		const scan = await new AxeBuilder({ page }).include('.kbd-help')
+			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+		assert.deepEqual(scan.violations.map(({ id }) => id), []);
+		await page.keyboard.press('Escape');
+		assert.equal(await help.isVisible(), false);
+		await page.keyboard.press('0');
+		assert.equal(new URL(page.url()).hash, `#${ids[9]}`);
+		await page.getByRole('textbox', { name: 'Prime' }).press('1');
+		assert.equal(new URL(page.url()).hash, `#${ids[9]}`);
+		await page.locator('body').click({ position: { x: 200, y: 5 } });
+		await page.keyboard.press('1');
+		assert.equal(new URL(page.url()).hash, `#${ids[0]}`);
+	} finally {
+		await browser.close();
+	}
+});

@@ -2336,6 +2336,8 @@ const NAV_LINKS: NavLink[] = [
 
 // The Challenge panel is the last part of <main> and has no number key.
 const PAGE_LINKS: NavLink[] = [...NAV_LINKS, { hash: 'challenge', label: 'Challenge' }];
+const NUMBER_KEYS = '1234567890';
+const KEYBOARD_LINKS = NAV_LINKS.slice(0, NUMBER_KEYS.length);
 
 // The exhibit strip every lab shares: one numbered cell per part, Challenge last.
 // The number is aria-hidden, so each link is named by its title alone.
@@ -2379,7 +2381,7 @@ function wireKeyboardShortcuts(): void {
 		<div class="kbd-help-card">
 			<h3 id="kbd-help-title">Keyboard shortcuts</h3>
 			<dl>
-				${NAV_LINKS.map((n, i) => `<dt><kbd>${i === 9 ? '0' : i + 1}</kbd></dt><dd>Jump to ${n.label}</dd>`).join('')}
+				${KEYBOARD_LINKS.map((n, i) => `<dt><kbd>${NUMBER_KEYS[i]}</kbd></dt><dd>Jump to ${n.label}</dd>`).join('')}
 				<dt><kbd>?</kbd></dt><dd>Toggle this help</dd>
 				<dt><kbd>Esc</kbd></dt><dd>Close help</dd>
 			</dl>
@@ -2412,16 +2414,13 @@ function wireKeyboardShortcuts(): void {
 			e.preventDefault();
 			return;
 		}
-		if (/^[0-9]$/.test(e.key)) {
-			const idx = e.key === '0' ? 9 : parseInt(e.key, 10) - 1;
-			const target = NAV_LINKS[idx];
-			if (!target) return;
-			const el = document.getElementById(target.hash);
-			if (!el) return;
-			el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-			history.replaceState(null, '', `#${target.hash}`);
-			e.preventDefault();
-		}
+		const target = e.key.length === 1 ? KEYBOARD_LINKS[NUMBER_KEYS.indexOf(e.key)] : undefined;
+		if (!target) return;
+		const destination = document.getElementById(target.hash);
+		if (!destination) return;
+		destination.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		history.replaceState(null, '', `#${target.hash}`);
+		e.preventDefault();
 	});
 }
 
