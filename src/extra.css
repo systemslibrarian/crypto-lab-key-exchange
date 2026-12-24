@@ -870,6 +870,10 @@
   border-color: var(--border-strong);
 }
 
+#show-keyboard-help {
+  border-color: var(--border-strong);
+}
+
 .pairing-panel .pairing-digest {
   overflow-wrap: anywhere;
 }
