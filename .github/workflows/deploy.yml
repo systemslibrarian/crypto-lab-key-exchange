@@ -1,82 +1,56 @@
-name: Publish reviewed Key Exchange keyboard bypass
+name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
 concurrency:
-  group: pages-keyex-student-accuracy
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
+
 jobs:
-  browser:
+  # The gate, called rather than copied. This is the same workflow the
+  # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
+  # are now the same definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
+
+  # Build only. Every gate step that used to live here -- engine tests, the
+  # locked browser-runner check, the Playwright install, test:a11y and
+  # test:mutations -- now runs once, in the called workflow above.
+  build:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Verify exact source and reviewed parent
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "50bf23d525ee4f068538f8e41211930827bc783d"
-          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > /tmp/keyex-changed-paths
-          printf "%s\n" .github/workflows/ci.yml .github/workflows/deploy.yml e2e/contrast.ts e2e/student-skip-link.spec.ts index.html scripts/smoke.mjs src/style.css src/ui.ts | diff - /tmp/keyex-changed-paths
-          test "$(git rev-parse HEAD:e2e/student-skip-link.spec.ts)" = "8aa8128e65913d5e2974d4a7eb445d7d8368712f"
-          test "$(git rev-parse HEAD:index.html)" = "df18a68552feba054b3fdf34d028c2f9e514f153"
-          test "$(git rev-parse HEAD:src/style.css)" = "eba24fb637c0de2160e883c69e186b5af84422c9"
-          test "$(git rev-parse HEAD:src/ui.ts)" = "a7599e409246435117fea6cf12cc438704b85eff"
-          test "$(git rev-parse HEAD:scripts/smoke.mjs)" = "899a785b2f69313f2cc934146f782e3ec99243da"
-          test "$(git rev-parse HEAD:e2e/contrast.ts)" = "1f06649bf7decf1532d25bb0e7157b0893650085"
-          test "$(git rev-parse HEAD:.github/workflows/ci.yml)" = "9f75ad978a8e37f2012ea59cd4ffec980fce3993"
-          git show HEAD^:.github/workflows/ci.yml > .github/workflows/ci.yml
-          test "$(git hash-object .github/workflows/ci.yml)" = "31db2a987c3f8b6701398382e484110b715c699c"
-          git show HEAD^:.github/workflows/deploy.yml > .github/workflows/deploy.yml
-          test "$(git hash-object .github/workflows/deploy.yml)" = "6eb446df2e8bf6cebf6f928e6a3031512aef0214"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24.24.0'
-      - run: npm ci --no-audit --no-fund
-      - run: node --experimental-strip-types --no-warnings --test --test-name-pattern='classic textbook example agrees|real FIPS 203 sizes and round-trip|ML-KEM-768 KAT|both ends derive the same key' scripts/engine.test.mjs
+          # Must match ci.yml: `npm test` imports src/engine.ts directly and so
+          # runs under --experimental-strip-types, which only exists from Node
+          # 22.6. On Node 20 the flag is rejected outright ("node: bad option").
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run build
-      - run: npm exec -- playwright install --with-deps chromium --only-shell
-      - name: Verify ordinary lesson keyboard focus
-        run: npm exec -- playwright test e2e/student-skip-link.spec.ts e2e/deployment-and-sizes.spec.ts e2e/kem-rerun.spec.ts --project=chromium -g "skip to content|hybrid teaching|ML-KEM sizes|failed KEM rerun" --workers=2 --retries=0
-      - name: Record and verify exact Pages payload
-        run: |
-          set -euo pipefail
-          cat > /tmp/keyex-approved-sha256 <<'CHECKSUMS'
-          08c26a3f795151aa86440b43548fde186bf503b859dad865af11f2816f4ce300  ./assets/eve.worker-B2Mrgvkv.js
-          12f6eb441e7be3f5a7d9b726b6874e7aded397b22156e4caa735618c7375ec88  ./assets/index-80nTlXGH.js
-          e27c686ff81c681f5e569fc54e078e2ea5f021e529070e57f6a07352a9362148  ./assets/index-D5wsCOj6.css
-          f3825c04300d0b5c9e232b0df80ae69288ac2f1078fb88385d11914e384317e5  ./assets/runtime-CL-56N4H.js
-          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  ./favicon.svg
-          3b6c7c424b6f551e725a1a6db88ece0a1e5959eaaca99de501e03c08594f0a02  ./index.html
-          77c748bbfbf816fe5e32f1508557e79b9bc18eee7af83c9736ed3f1255022868  ./key-exchange-python-kit.zip
-          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  ./pyodide/pyodide-lock.json
-          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  ./pyodide/pyodide.asm.mjs
-          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  ./pyodide/pyodide.asm.wasm
-          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  ./pyodide/pyodide.mjs
-          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  ./pyodide/python_stdlib.zip
-          CHECKSUMS
-          (cd dist && sha256sum -c /tmp/keyex-approved-sha256)
-          test "$(find dist -type f | wc -l)" -eq 12
-          node -e 'process.stdout.write(JSON.stringify({sha: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID})+"\n")' > dist/deployment.json
-          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > /tmp/keyex-build-sha256
-          cp /tmp/keyex-build-sha256 dist/reviewed-sha256.txt
-          (cd dist && sha256sum -c reviewed-sha256.txt)
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
   deploy:
-    needs: browser
+    # `gate` is already transitive through `build`; naming it here as well
+    # states the invariant in the one place a reader checks it.
+    needs: [gate, build]
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
-        id: deployment
+      - id: deployment
+        uses: actions/deploy-pages@v5

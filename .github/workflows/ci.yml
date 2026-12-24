@@ -25,7 +25,6 @@ permissions:
 jobs:  # The gate itself lives in gate.yml and is called from here and from
   # deploy.yml, so there is one copy rather than two kept equal by hand.
   verify:
-    if: github.event_name != 'push' || github.event.before != '50bf23d525ee4f068538f8e41211930827bc783d' || github.event.head_commit.message != 'Keep one working Key Exchange skip link'
     uses: ./.github/workflows/gate.yml
 
   # Dependabot only. Depends on every gate job in this workflow, so a bump can
