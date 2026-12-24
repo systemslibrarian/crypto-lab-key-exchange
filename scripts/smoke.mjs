@@ -270,12 +270,12 @@ async function run(label, deviceOpts) {
 	const helpVisible = await page.locator('.kbd-help').isVisible();
 	assert(helpVisible, 'pressing ? opens keyboard-shortcuts help');
 	await page.keyboard.press('Escape');
-	const helpHiddenAfterEsc = await page.locator('.kbd-help[hidden]').count();
+	const helpHiddenAfterEsc = await page.locator('.kbd-help:not([open])').count();
 	assert(helpHiddenAfterEsc === 1, 'Escape closes help');
 
 	// Scripture footer is last visible element
 	const lastText = await page.evaluate(() => {
-		const all = document.querySelectorAll('p');
+		const all = [...document.querySelectorAll('p')].filter((p) => !p.closest('dialog')); // the closed help dialog comes after the footer
 		return all[all.length - 1]?.textContent?.trim() ?? '';
 	});
 	assert(/glory of God/.test(lastText), 'scripture footer is last paragraph');
