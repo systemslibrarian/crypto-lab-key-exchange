@@ -2497,7 +2497,6 @@ export function mountApp(root: HTMLElement): void {
 	// already holds there, so `main > section` lists every exhibit with the Challenge last.
 	const shell = document.createDocumentFragment();
 	const hero = renderHero();
-	// The lab's own skip link (#playground-heading) lands on the top of the lesson.
 	hero.id = 'playground-heading';
 	shell.appendChild(hero);
 	shell.appendChild(renderChallengeCallout());

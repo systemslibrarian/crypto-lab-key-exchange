@@ -35,7 +35,9 @@ async function run(label, deviceOpts) {
 	const h1 = await page.locator('h1').first().textContent();
 	assert(h1?.trim() === 'Key Exchange', `h1 reads "Key Exchange" (got "${h1}")`);
 
-	const skip = await page.locator('a.skip-link').first().textContent();
+	const skipLink = page.getByRole('link', { name: 'Skip to content', exact: true });
+	assert((await skipLink.count()) === 1, 'one skip link is present');
+	const skip = await skipLink.textContent();
 	assert(skip?.trim() === 'Skip to content', 'skip link present');
 
 	// Dark is the only theme: the page pins it before first paint and the shared

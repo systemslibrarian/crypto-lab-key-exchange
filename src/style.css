@@ -105,38 +105,6 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
-.skip-link {
-  position: absolute;
-  left: -10000px;
-  top: auto;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  z-index: 100;
-  padding: 12px 18px;
-  background-color: var(--accent);
-  color: #fff;
-  font-weight: 700;
-  border-radius: 0 0 12px 0;
-  text-decoration: none;
-}
-
-.skip-link:focus {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: auto;
-  height: auto;
-}
-
-/* The dark theme's --accent (#4dc3f7) is a bright cyan; #fff on it is only
-   2.01:1, failing WCAG 1.4.3. Near-black text on the same fill is 9.28:1 and
-   keeps the accent as the skip-link's identity. Light --accent (#086a91) is
-   dark enough that #fff already clears at 6.03:1. */
-[data-theme="dark"] .skip-link {
-  color: #08141d;
-}
-
 button {
   font: inherit;
   cursor: pointer;
