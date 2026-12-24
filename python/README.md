@@ -78,12 +78,14 @@ You win when all of these are true:
 The worked program for `commitment-late` wins every game. The worked program for `commitment-first` wins
 about 1 game in 1,000. This is the result that you should see: with the right order, your program can only guess.
 
-The page stops a program after 4 seconds per game. This kit has no time limit, so watch the time yourself.
-
 ## Playing many games
 
 Every game makes new secret exponents and new nonces. `run_game.py` prints what happened in each game, then your
 success rate with a 95% interval. Add `--trials 5000` to play more games. With more than 20 games it prints only the result.
+
+As on the page, your program runs in its own Python process and gets only the methods of the oracle.
+The secret values stay in the other process. Your program may use 4 seconds for each game. An error, a
+broken rule or more time than that ends the whole run, and the stopped game is not a win and not a loss.
 
 ## What is in the kit
 
@@ -91,6 +93,7 @@ success rate with a 95% interval. Add `--trials 5000` to play more games. With m
 - `solutions/`: one worked answer for each exercise. Try it yourself first.
 - `oracle.py`: the two devices and the rules of the games.
 - `run_game.py`: plays the games and counts the wins.
+- `labkit/separate_process.py`: runs your program in its own process.
 - `labkit/`: small helper functions. You do not need to read it.
 - `tests/` and `fixtures/`: checks for the kit itself. Run them with
   `python3 -m unittest discover -s tests`.
