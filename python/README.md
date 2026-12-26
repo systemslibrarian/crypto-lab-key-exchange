@@ -83,9 +83,13 @@ about 1 game in 1,000. This is the result that you should see: with the right or
 Every game makes new secret exponents and new nonces. `run_game.py` prints what happened in each game, then your
 success rate with a 95% interval. Add `--trials 5000` to play more games. With more than 20 games it prints only the result.
 
-As on the page, your program runs in its own Python process and gets only the methods of the oracle.
-The secret values stay in the other process. Your program may use 4 seconds for each game. An error, a
-broken rule or more time than that ends the whole run, and the stopped game is not a win and not a loss.
+Your program runs in a separate Python process. The runner keeps the game state and exposes the
+oracle methods through the classroom interface. The file you select still runs with your local
+account’s permissions, including its access to files and the network. Run only your own or
+trusted Python files.
+
+Your program may use 4 seconds for each game. An error, a broken rule or more time than that ends
+the whole run. Stopped games are excluded from the win and loss counts.
 
 ## What is in the kit
 
