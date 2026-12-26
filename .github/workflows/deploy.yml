@@ -1,83 +1,56 @@
-name: Publish reviewed Key Exchange native kit notice
+name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
+
 jobs:
+  # The gate, called rather than copied. This is the same workflow the
+  # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
+  # are now the same definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
+
+  # Build only. Every gate step that used to live here -- engine tests, the
+  # locked browser-runner check, the Playwright install, test:a11y and
+  # test:mutations -- now runs once, in the called workflow above.
   build:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Validate the reviewed source and keep the standard build checks
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "6837e6805002f936fd83d8d78b36794853ac7386"
-          diff -u <(printf '%s\n' .github/workflows/ci.yml .github/workflows/deploy.yml python/run_game.py) <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
-          sha256sum -c <<'DOCS'
-          958b019ecac58f0d2186e8d6b610b387c65a3212bf48c748a24b55ccfc315d26  .github/workflows/ci.yml
-          ccb35ecfc58cf1a6c224c1cd4cc66c83e80dc49b26ed1e2fffa55559b6315f11  python/run_game.py
-          DOCS
-          git show HEAD^:.github/workflows/deploy.yml > .github/workflows/deploy.yml
-          git show HEAD^:.github/workflows/ci.yml > .github/workflows/ci.yml
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
+          # Must match ci.yml: `npm test` imports src/engine.ts directly and so
+          # runs under --experimental-strip-types, which only exists from Node
+          # 22.6. On Node 20 the flag is rejected outright ("node: bad option").
+          node-version: 22
           cache: npm
       - run: npm ci
-      - name: Ordinary calculations
-        run: |
-          node --experimental-strip-types --no-warnings --test --test-timeout=120000 --test-name-pattern='diffieHellman: classic textbook|ecdh: both ends agree|mlkemEncapsulateDemo: real FIPS 203 sizes|ML-KEM-768 KAT: decapsulate is the inverse' scripts/engine.test.mjs
       - run: npm run build
-      - run: npx playwright install chromium
-      - name: Isolated download notice and scoped accessibility
-        run: npm run test:a11y -- e2e/native-kit-notice.spec.ts e2e/ecdh-walk.spec.ts e2e/kem-rerun.spec.ts
-      - name: Verify the exact distribution
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd dist
-          cat > /tmp/reviewed-key-exchange-sha256 <<'MANIFEST'
-          08c26a3f795151aa86440b43548fde186bf503b859dad865af11f2816f4ce300  ./assets/eve.worker-B2Mrgvkv.js
-          15190cba358a2144af16e4efd9caef131b6bac9ea7ee442fe7e0fc6c399b9663  ./assets/index-Cjp8oB3k.js
-          77b94c8aca00ddee25e0804959e8d343a7533ad5db750f81ca44adfc46f59cf7  ./assets/index-vCF7jggv.css
-          485435542aa9dd388391c22ee4b2389030b8284b98be4028b2e804947bc9a32a  ./assets/runtime-DkjLkhBP.js
-          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  ./favicon.svg
-          ecbf819cef0d203a818fdf8a34b29777b8286bf4e1a87d9ef04f2a1adda07e76  ./index.html
-          50c6df3e0e273a01e39511f2e3aa1f8971324c2805893ba354c0be619e9adb77  ./key-exchange-python-kit.zip
-          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  ./pyodide/pyodide-lock.json
-          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  ./pyodide/pyodide.asm.mjs
-          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  ./pyodide/pyodide.asm.wasm
-          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  ./pyodide/pyodide.mjs
-          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  ./pyodide/python_stdlib.zip
-          MANIFEST
-          diff -u <(awk '{print $2}' /tmp/reviewed-key-exchange-sha256 | LC_ALL=C sort) <(find . -type f | LC_ALL=C sort)
-          sha256sum -c /tmp/reviewed-key-exchange-sha256
-          unzip -p key-exchange-python-kit.zip key-exchange-python-kit/README.md | cmp ../python/README.md -
-          unzip -p key-exchange-python-kit.zip key-exchange-python-kit/run_game.py | cmp ../python/run_game.py -
-          cp /tmp/reviewed-key-exchange-sha256 artifact-manifest.sha256
-          printf '{"source_sha":"%s","repository":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > deployment.json
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
   deploy:
-    needs: build
+    # `gate` is already transitive through `build`; naming it here as well
+    # states the invariant in the one place a reader checks it.
+    needs: [gate, build]
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+        uses: actions/deploy-pages@v5
