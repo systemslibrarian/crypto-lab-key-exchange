@@ -31,6 +31,13 @@ test('displayed hybrid inputs reproduce the classroom result', async ({ page }) 
   }
 
   await checkResult(2);
+  const previousKem = await kem.innerText();
+  const encapsulate = page.getByRole('button', { name: 'Run encapsulation' });
+  await encapsulate.press('Enter');
+  await expect(kem).not.toHaveText(previousKem);
+  await checkResult(2);
+  await expect(encapsulate).toBeFocused();
+  await expect(encapsulate).toBeInViewport();
   await page.locator('#dh-a').fill('7');
   await checkResult(15);
   expect(await hybrid.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

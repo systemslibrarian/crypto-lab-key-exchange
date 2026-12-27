@@ -1214,10 +1214,13 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 	const btn = section.querySelector<HTMLButtonElement>('#kem-run')!;
 	const output = section.querySelector<HTMLElement>('#kem-output')!;
 	let fullBytesOpen = false;
+	let running = false;
 
 	async function run(): Promise<void> {
+		if (running) return;
+		running = true;
 		fullBytesOpen = output.querySelector<HTMLDetailsElement>('#kem-full-bytes')?.open ?? fullBytesOpen;
-		btn.disabled = true;
+		btn.setAttribute('aria-disabled', 'true');
 		btn.setAttribute('aria-busy', 'true');
 		output.setAttribute('aria-busy', 'true');
 		state.kem = '';
@@ -1233,7 +1236,8 @@ function renderKemSection(state: SharedSecrets): HTMLElement {
 		} catch (err) {
 			output.innerHTML = `<p class="scenario-status--invalid">Encapsulation failed: ${escapeText((err as Error).message)}</p>`;
 		} finally {
-			btn.disabled = false;
+			running = false;
+			btn.removeAttribute('aria-disabled');
 			btn.removeAttribute('aria-busy');
 			output.removeAttribute('aria-busy');
 		}
