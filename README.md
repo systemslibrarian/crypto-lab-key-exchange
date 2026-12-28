@@ -91,6 +91,8 @@ The page is one long scrollable lesson with a numbered exhibit strip near the to
 
 ## How to Run Locally
 
+You need Node.js 22 (22.12 or later) or Node.js 24. `npm test` does not run on Node 20.
+
 ```bash
 git clone https://github.com/systemslibrarian/crypto-lab-key-exchange
 cd crypto-lab-key-exchange

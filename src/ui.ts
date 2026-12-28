@@ -1490,7 +1490,7 @@ function renderBeginnerBanner(): HTMLElement {
 		<span class="beginner-banner-tag">New here?</span>
 		<p class="beginner-banner-text">
 			Key exchange is how two people agree on a shared secret while a stranger watches every message.
-			Start with the hands-on math — <a href="#dh" class="beginner-banner-link">jump to the Diffie–Hellman playground</a> — then follow the five generations up to post-quantum. The naming and production advice can wait.
+			Start with the hands-on math — <a href="#dh" class="beginner-banner-link">jump to the Diffie–Hellman playground</a> — then follow the five generations up to post-quantum. Short on time? Do <a href="#dh" class="beginner-banner-link">DH</a>, <a href="#mitm" class="beginner-banner-link">MitM</a>, <a href="#kem" class="beginner-banner-link">KEM</a> and <a href="#hybrid" class="beginner-banner-link">Hybrid</a>, then the <a href="#challenge" class="beginner-banner-link">Challenge</a>. The other parts can wait.
 		</p>
 	`;
 	return banner;

@@ -24,3 +24,12 @@ for (const width of [390, 1280]) {
     }
   })
 }
+
+test('the note for new readers links to each part of the short route', async ({ page }) => {
+  await page.goto('./')
+  const note = page.getByRole('complementary', { name: 'New here?' })
+  for (const [name, id] of [['DH', 'dh'], ['MitM', 'mitm'], ['KEM', 'kem'], ['Hybrid', 'hybrid'], ['Challenge', 'challenge']]) {
+    await expect(note.getByRole('link', { name, exact: true })).toHaveAttribute('href', `#${id}`)
+    await expect(page.locator(`#${id}`)).toHaveCount(1)
+  }
+})
