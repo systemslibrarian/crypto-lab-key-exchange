@@ -1,84 +1,56 @@
-name: Publish reviewed Key Exchange scalar validation
+name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
+
 jobs:
+  # The gate, called rather than copied. This is the same workflow the
+  # Dependabot auto-merge waits on, so "what merged it" and "what publishes it"
+  # are now the same definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
+
+  # Build only. Every gate step that used to live here -- engine tests, the
+  # locked browser-runner check, the Playwright install, test:a11y and
+  # test:mutations -- now runs once, in the called workflow above.
   build:
-    if: github.event.head_commit.message == 'Associate Key Exchange scalar validation with each input'
+    needs: gate
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Verify the exact reviewed changes
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "3e61410d4a9011366ccb2f4d8bbdeee5e73157f8"
-          diff -u <(printf "%s\n" .github/workflows/ci.yml .github/workflows/deploy.yml e2e/ecdh-walk.spec.ts src/ui.ts) <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
-          sha256sum -c <<'CHECKSUMS'
-          c8fcbe1e88c3a3c5c6fde88546326159af3ee38864c59e1dd196f6f8cc9fd1fa  .github/workflows/ci.yml
-          704cb9ee9e5131f1435aba0f1068075a5c74e0e634e9457cd61adc357a3a805c  e2e/ecdh-walk.spec.ts
-          a177b95e3df1fba33b68f88596dccab45abb7426e6be328093ce8de6a139342e  src/ui.ts
-          CHECKSUMS
-          git show HEAD^:.github/workflows/deploy.yml > .github/workflows/deploy.yml
-          git show HEAD^:.github/workflows/ci.yml > .github/workflows/ci.yml
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24.24.0
+          # Must match ci.yml: `npm test` imports src/engine.ts directly and so
+          # runs under --experimental-strip-types, which only exists from Node
+          # 22.6. On Node 20 the flag is rejected outright ("node: bad option").
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install chromium
-      - name: Verify the focused student activity and accessibility
-        run: |
-          node --experimental-strip-types --no-warnings --test --test-name-pattern='^isOnCurve:|^ecAdd:|^ecMul:|^ecdh:' scripts/engine.test.mjs
-          npx playwright test --workers=1 e2e/ecdh-walk.spec.ts -g 'editing a scalar'
-      - name: Verify the reviewed production bytes and stamp the release
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd dist
-          cat > "$RUNNER_TEMP/student-accuracy-reviewed.sha256" <<'CHECKSUMS'
-          5b7ea107ec54e195a275d57aaf56aa93fa8c7e0563fe7da6e2440302445ece55  ./assets/eve.worker-Dd98YIjQ.js
-          dc6609df78369221477b097e584e5799f189378a0f23a89547104548caacc6b9  ./assets/index-VOTYDGlU.js
-          77b94c8aca00ddee25e0804959e8d343a7533ad5db750f81ca44adfc46f59cf7  ./assets/index-vCF7jggv.css
-          779853f0485474df846ed3055dfb487067050c385c0b148831470e6a2e74af00  ./assets/runtime-BHphBUAv.js
-          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  ./favicon.svg
-          44071f5a1f0ccdf7638ae7d6fd02b94a33253d764e00ce2c67e39a44d221c0a4  ./index.html
-          50c6df3e0e273a01e39511f2e3aa1f8971324c2805893ba354c0be619e9adb77  ./key-exchange-python-kit.zip
-          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  ./pyodide/pyodide-lock.json
-          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  ./pyodide/pyodide.asm.mjs
-          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  ./pyodide/pyodide.asm.wasm
-          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  ./pyodide/pyodide.mjs
-          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  ./pyodide/python_stdlib.zip
-          CHECKSUMS
-          diff -u <(awk '{print $2}' "$RUNNER_TEMP/student-accuracy-reviewed.sha256" | LC_ALL=C sort) <(find . -type f | LC_ALL=C sort)
-          sha256sum -c "$RUNNER_TEMP/student-accuracy-reviewed.sha256"
-          printf '{"source_sha":"%s","repository":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > deployment.json
-          find . -type f ! -name artifact-manifest.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > artifact-manifest.sha256
-          sha256sum -c artifact-manifest.sha256
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
   deploy:
-    needs: build
+    # `gate` is already transitive through `build`; naming it here as well
+    # states the invariant in the one place a reader checks it.
+    needs: [gate, build]
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+        uses: actions/deploy-pages@v5
