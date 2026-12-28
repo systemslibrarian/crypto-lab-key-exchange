@@ -973,6 +973,15 @@ function renderEcdhPlayground(): HTMLElement {
 		walkHistory.hidden = true;
 		walkPoints.replaceChildren();
 		const scalars = readScalars();
+		for (const input of [aInput, bInput]) {
+			if (input.validity.valid) {
+				input.removeAttribute('aria-invalid');
+				input.removeAttribute('aria-describedby');
+			} else {
+				input.setAttribute('aria-invalid', 'true');
+				input.setAttribute('aria-describedby', output.id);
+			}
+		}
 		plot.hidden = scalars === null;
 		if (scalars === null) {
 			walkBtn.disabled = true;

@@ -55,12 +55,25 @@ test('editing a scalar cancels the ECDH walk and makes it available again', asyn
 
   await alice.fill('0');
   await expect(result).toContainText('Enter whole-number scalars from 1 to 18');
+  await expect(alice).toHaveAttribute('aria-invalid', 'true');
+  await expect(alice).toHaveAccessibleDescription(/Enter whole-number scalars from 1 to 18/);
+  await expect(bob).not.toHaveAttribute('aria-invalid', 'true');
   await expect(result.getByText('a·B = b·A')).toHaveCount(0);
   await expect(walk).toBeDisabled();
   await expect(lesson.locator('#ec-plot')).toBeHidden();
   await expect(status).toBeEmpty();
 
+  await bob.fill('2.5');
+  await expect(bob).toHaveAttribute('aria-invalid', 'true');
+  await expect(bob).toHaveAccessibleDescription(/Enter whole-number scalars from 1 to 18/);
   await alice.fill('4');
+  await expect(alice).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(alice).toHaveAccessibleDescription('');
+  await expect(walk).toBeDisabled();
+  await bob.fill('3');
+  await expect(bob).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(bob).toHaveAccessibleDescription('');
+  await expect(result.locator('strong').filter({ hasText: '(0, 11)' })).toHaveCount(2);
   await expect(walk).toBeEnabled();
   await expect(lesson.locator('#ec-plot')).toBeVisible();
   await page.evaluate(() => document.dispatchEvent(new Event('restore-original-randomness')));
