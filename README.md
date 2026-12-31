@@ -63,7 +63,7 @@ The results are about this lab's pairing model with three digits and a prime of 
 - **Teaching the migration story** — show why "post-quantum" is not just a bigger key, it's a different mechanic.
 - **Briefing engineers on hybrid** — compare the toy calculator with the X25519MLKEM768 input order and TLS key schedule.
 - **Demonstrating why discrete log fails on tiny primes** — the "Break it" button actually recovers Alice's secret exponent, and the toy search records its trial count. The separate NIST comparison pairs modulus and subgroup sizes with comparable classical security strengths.
-- **Reference: in production, use these** — X25519 today for classical ECDH; ML-KEM (FIPS 203) for post-quantum; hybrid X25519+ML-KEM during migration. Use a vetted library (BoringSSL, OpenSSL, liboqs, libsodium, BouncyCastle) — never roll your own.
+- **Reference: in production, use these** — ML-KEM (FIPS 203) for post-quantum key establishment, or a standard hybrid such as X25519MLKEM768 during migration. X25519 alone is a classical exchange to migrate away from; see Curve status below. Use a vetted library (BoringSSL, OpenSSL, liboqs, libsodium, BouncyCastle) — never roll your own.
 - Do NOT use this demo's tiny p, g, or curve for anything — they exist so the brute-force discrete log can run in your browser. That is the entire point of choosing them.
 
 ## Live Demo
@@ -156,6 +156,10 @@ The ML-KEM panel runs ML-KEM-768 from `@noble/post-quantum`. Each run creates a 
 [RFC 10024 §5](https://www.rfc-editor.org/rfc/rfc10024.html#section-5) explains the group-specific shared-secret order for the FIPS-approved derivation it describes. The first secret comes from a scheme with a certified implementation. ML-KEM comes first for X25519MLKEM768, and ECDHE comes first for the two SecP hybrid groups. Follow the negotiated group's specified order. FIPS 203 defines three ML-KEM parameter sets. X25519MLKEM768 specifies ML-KEM-768, which targets NIST security category 3.
 
 CI runs `build + test + smoke + axe` on every push to `main` and on every PR (`.github/workflows/ci.yml`). The deploy workflow (`.github/workflows/deploy.yml`) only fires on push to `main`.
+
+## Curve status · Dec 2026
+
+Reviewed **31 December 2026**. **OFFICIAL ACTION:** on 30 December 2026, ODNI, ONCD, NSA, CISA and NIST asked organizations to move quickly from prime-field elliptic curves other than P-384 and P-521 to post-quantum cryptography. X25519 is not named, but Curve25519 is a curve of that kind. NIST now lists elliptic curves smaller than 384 bits as deprecated, and disallowed after 2027 for new key establishment. Its tables do not list X25519 or hybrid key exchange by name. X25519 on its own also gives no protection against a future quantum computer. For new designs, plan for ML-KEM, alone or in a standard hybrid. [Joint statement](https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography) · [NIST transitions](https://csrc.nist.gov/projects/crypto-transitions) · [dated notice and sources](https://github.com/systemslibrarian/crypto-lab/blob/main/docs/curve-status-2026-12.md)
 
 ## Further reading
 
